@@ -113,13 +113,13 @@ function Signup() {
             background: "#ffffff",
             padding: "40px",
             borderRadius: "20px",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.08)",
+            boxShadow: "0 10px 30px rgb(243, 236, 236)",
           }}
         >
           <h2
             style={{
               textAlign: "center",
-              color: "#111827",
+              color: "#f7f9fd",
               marginBottom: "10px",
             }}
           >
