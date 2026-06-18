@@ -14,6 +14,17 @@ import DestinationPreview from "../components/create-trip/DestinationPreview";
 import TripForm from "../components/create-trip/TripForm";
 import AICapabilities from "../components/create-trip/AICapabilities";
 
+const CURATED_SCENIC_IMAGES = [
+  "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80", // Yosemite Valley
+  "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80", // Bali Temple
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80", // Swiss Alps
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80", // Santorini
+  "https://images.unsplash.com/photo-1493976040374-dfdb4c0f0ac2?auto=format&fit=crop&w=800&q=80", // Kyoto bamboo forest
+  "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=800&q=80", // Maldives
+  "https://images.unsplash.com/photo-1483168527879-c66136b56105?auto=format&fit=crop&w=800&q=80", // Iceland
+  "https://images.unsplash.com/photo-1486806756980-ff6160eac194?auto=format&fit=crop&w=800&q=80"  // Amalfi Coast
+];
+
 function CreateTrip() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,30 +38,49 @@ function CreateTrip() {
   const [endDate, setEndDate] = useState("");
   const [budget, setBudget] = useState("Mid-Range (₹₹)");
 
-  // State for optional inputs
-  const [travelStyle, setTravelStyle] = useState("");
-  const [transportPreference, setTransportPreference] = useState("");
+  // State for optional inputs, prefilled from onboarding preferences if present
+  const [travelPace, setTravelPace] = useState(() => preferences?.travelPace || "");
+  const [accommodationPreference, setAccommodationPreference] = useState(() => preferences?.accommodationPreference || "");
 
   const [isLoading, setIsLoading] = useState(false);
 
-  // Dynamic preview image
-  const [previewImage, setPreviewImage] = useState("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
+  // Index tracker for the cycling visual slideshow
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  // Dynamic preview image effect based on typed destination
-  useEffect(() => {
+  // Derive the active list of images based on the destination 'to' input dynamically
+  const getActiveImagesList = () => {
     if (!to) {
-      setPreviewImage("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
-      return;
+      return CURATED_SCENIC_IMAGES;
     }
     const cleanTo = to.toLowerCase().split(",")[0].trim();
     const matched = destinations.find(d => d.name.toLowerCase().includes(cleanTo));
     if (matched) {
-      setPreviewImage(matched.hero);
-    } else {
-      // Fallback dynamic landscape cover
-      setPreviewImage("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80");
+      return [matched.hero, ...matched.photos];
     }
+    return CURATED_SCENIC_IMAGES;
+  };
+
+  const activeImages = getActiveImagesList();
+  
+  // Safe index resolution: guards against index out-of-bounds on list length change (e.g. typing)
+  const safeIndex = currentImageIndex < activeImages.length ? currentImageIndex : 0;
+  const previewImage = activeImages[safeIndex] || CURATED_SCENIC_IMAGES[0];
+
+  // Reset index to 0 whenever the destination input 'to' changes to start slideshow from the beginning
+  useEffect(() => {
+    setCurrentImageIndex(0);
   }, [to]);
+
+  // Rotates the image index every 10 seconds (each image stays for 10 seconds)
+  useEffect(() => {
+    if (activeImages.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % activeImages.length);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [activeImages.length]);
 
   const handleGenerateTrip = async (e) => {
     e.preventDefault();
@@ -85,9 +115,11 @@ function CreateTrip() {
       endDate,
       budget,
       days: daysStr,
-      travelStyle,
-      transportPreference,
-      preferences
+      // Optional MERN parameters contract
+      vibes: preferences?.vibes || [],
+      foodPreferences: preferences?.foodPreferences || [],
+      accommodationPreference,
+      travelPace
     };
 
     try {
@@ -157,9 +189,6 @@ function CreateTrip() {
         }
         .advice-bubble {
           animation: float 4s ease-in-out infinite;
-        }
-        .visual-preview-img {
-          transition: background-image 0.6s ease-in-out;
         }
         @media (max-width: 900px) {
           .planner-card-split {
@@ -267,10 +296,10 @@ function CreateTrip() {
             setTravellers={setTravellers}
             budget={budget}
             setBudget={setBudget}
-            travelStyle={travelStyle}
-            setTravelStyle={setTravelStyle}
-            transportPreference={transportPreference}
-            setTransportPreference={setTransportPreference}
+            travelPace={travelPace}
+            setTravelPace={setTravelPace}
+            accommodationPreference={accommodationPreference}
+            setAccommodationPreference={setAccommodationPreference}
             onSubmit={handleGenerateTrip}
           />
         </div>
