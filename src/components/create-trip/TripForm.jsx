@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 const travellerOptions = ["1 Traveller", "2 Travellers", "3-4 Travellers (Family)", "5+ Travellers (Group)"];
-const budgetOptions = ["Economy (₹)", "Mid-Range (₹₹)", "Luxury (₹₹₹)"];
+
 
 const travelStyleOptions = [
   { value: "", label: "No Preference" },
@@ -170,22 +170,18 @@ function TripForm({
           {/* Budget */}
           <div style={{ display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
             <label style={{ fontSize: "12px", fontWeight: "700", textTransform: "uppercase", color: "var(--text-secondary)", letterSpacing: "0.5px" }}>
-              Budget level
+              Budget
             </label>
             <div style={{ position: "relative" }}>
               <Wallet size={16} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--accent-color)", pointerEvents: "none" }} />
-              <select
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                className="glass-input"
-                style={{ paddingLeft: "38px", cursor: "pointer" }}
-              >
-                {budgetOptions.map((opt) => (
-                  <option key={opt} value={opt} style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
+          <input
+          type="number"
+          placeholder="Enter budget in ₹"
+          value={budget}
+          onChange={(e) => setBudget(e.target.value)}
+          className="glass-input"
+          style={{ paddingLeft: "38px" }}
+        />
             </div>
           </div>
         </div>

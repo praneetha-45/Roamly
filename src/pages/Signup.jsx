@@ -14,7 +14,7 @@ function Signup() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!fullName || !email || !password || !confirmPassword) {
@@ -32,7 +32,7 @@ function Signup() {
       return;
     }
 
-    const res = signup(fullName, email, password);
+    const res = await signup(fullName, email, password);
 
     if (!res.success) {
       if (res.error === "exists") {

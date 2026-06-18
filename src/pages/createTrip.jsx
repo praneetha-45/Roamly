@@ -3,52 +3,49 @@ import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import Header from "../components/Header";
 import { useTrip } from "../context/TripContext";
-import { generateItinerary } from "../services/geminiService";
-import { fetchWeatherForecast } from "../services/weatherService";
+import axios from "axios";
 import destinations from "../data/places";
 
-// Import refactored modular subcomponents
 import LoadingScreen from "../components/create-trip/LoadingScreen";
 import TravelTipBubble from "../components/create-trip/TravelTipBubble";
 import DestinationPreview from "../components/create-trip/DestinationPreview";
-import TripForm from "../components/create-trip/TripForm";
 import AICapabilities from "../components/create-trip/AICapabilities";
+import { Sparkles } from "lucide-react";
 
 function CreateTrip() {
   const navigate = useNavigate();
   const location = useLocation();
   const { preferences, saveTripInputs, saveActiveItinerary, addTripToHistory } = useTrip();
 
-  // State for required inputs
-  const [from, setFrom] = useState("Hyderabad, India");
+  const [from, setFrom] = useState("");
   const [to, setTo] = useState(() => location.state?.targetDestination || "");
   const [travellers, setTravellers] = useState("2 Travellers");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [budget, setBudget] = useState("Mid-Range (₹₹)");
-
-  // State for optional inputs
-  const [travelStyle, setTravelStyle] = useState("");
-  const [transportPreference, setTransportPreference] = useState("");
-
+  const [budget, setBudget] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  // Dynamic preview image
-  const [previewImage, setPreviewImage] = useState("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
+  const [previewImage, setPreviewImage] = useState(
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80"
+  );
 
-  // Dynamic preview image effect based on typed destination
   useEffect(() => {
     if (!to) {
-      setPreviewImage("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
+      setPreviewImage(
+        "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80"
+      );
       return;
     }
     const cleanTo = to.toLowerCase().split(",")[0].trim();
-    const matched = destinations.find(d => d.name.toLowerCase().includes(cleanTo));
+    const matched = destinations.find((d) =>
+      d.name.toLowerCase().includes(cleanTo)
+    );
     if (matched) {
       setPreviewImage(matched.hero);
     } else {
-      // Fallback dynamic landscape cover
-      setPreviewImage("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80");
+      setPreviewImage(
+        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
+      );
     }
   }, [to]);
 
@@ -68,12 +65,13 @@ function CreateTrip() {
     }
 
     if (from.toLowerCase().trim() === to.toLowerCase().trim()) {
-      toast.error("Origin and Destination cannot be the same!");
+      toast.error("Origin and destination cannot be the same!");
       return;
     }
 
-    const diffDays = Math.ceil(Math.abs(eDate - sDate) / (1000 * 60 * 60 * 24)) + 1;
-    const daysStr = `${diffDays} Day${diffDays > 1 ? 's' : ''}`;
+    const diffDays =
+      Math.ceil(Math.abs(eDate - sDate) / (1000 * 60 * 60 * 24)) + 1;
+    const daysStr = `${diffDays} Day${diffDays > 1 ? "s" : ""}`;
 
     setIsLoading(true);
 
@@ -85,27 +83,54 @@ function CreateTrip() {
       endDate,
       budget,
       days: daysStr,
-      travelStyle,
-      transportPreference,
-      preferences
+      preferences,
     };
 
     try {
-      const itineraryPromise = generateItinerary(tripInputs);
-      const weatherPromise = fetchWeatherForecast(to, startDate, endDate);
+      const tripResponse = await axios.post(
+        "http://localhost:5000/api/trips/create",
+        {
+          origin: from,
+          destination: to,
+          people: parseInt(travellers.match(/\d+/)?.[0]) || 1,
+          budget: Number(budget),
+          startDate,
+          endDate,
+          interests: preferences,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
-      const [itineraryResult, weatherResult] = await Promise.all([itineraryPromise, weatherPromise]);
+      const tripId = tripResponse.data.trip._id;
+
+      const aiResponse = await axios.get(
+        `http://localhost:5000/api/ai/generate/${tripId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
+
+      const itineraryResult = aiResponse.data;
 
       const fullTripData = {
-        id: `trip_${Date.now()}`,
+        id: tripId,
         inputs: tripInputs,
         itinerary: itineraryResult,
-        weather: weatherResult,
-        dateCreated: new Date().toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' })
+        weather: itineraryResult.weatherForecast,
+        dateCreated: new Date().toLocaleDateString(),
       };
 
       saveTripInputs(tripInputs);
-      saveActiveItinerary({ itinerary: itineraryResult, weather: weatherResult });
+      saveActiveItinerary({
+        itinerary: itineraryResult,
+        weather: itineraryResult.weatherForecast,
+      });
       addTripToHistory(fullTripData);
 
       toast.success("AI Itinerary generated successfully!");
@@ -116,6 +141,27 @@ function CreateTrip() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const inputStyle = {
+    width: "100%",
+    padding: "12px 14px",
+    borderRadius: "10px",
+    border: "1px solid var(--border-color)",
+    background: "var(--bg-input, rgba(255,255,255,0.07))",
+    color: "var(--text-primary)",
+    fontSize: "14px",
+    outline: "none",
+    boxSizing: "border-box",
+  };
+
+  const labelStyle = {
+    fontSize: "11px",
+    fontWeight: "700",
+    letterSpacing: "0.06em",
+    color: "var(--text-muted)",
+    marginBottom: "6px",
+    display: "block",
   };
 
   if (isLoading) {
@@ -131,64 +177,33 @@ function CreateTrip() {
         width: "100%",
         position: "relative",
         overflowX: "hidden",
-        // Beautiful Yosemite Valley scenery photo background
         backgroundImage: `linear-gradient(to bottom, rgba(11, 15, 25, 0.5), rgba(11, 15, 25, 0.75)), url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80")`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
-        paddingBottom: "80px"
+        paddingBottom: "80px",
       }}
     >
-      {/* Dynamic Keyframes Injection */}
       <style>{`
         @keyframes float {
           0% { transform: translateY(0px); }
           50% { transform: translateY(-8px); }
           100% { transform: translateY(0px); }
         }
-        @keyframes subtleZoom {
-          0% { transform: scale(1.0); }
-          100% { transform: scale(1.05); }
-        }
-        @keyframes borderGlow {
-          0% { border-color: var(--border-color); }
-          50% { border-color: var(--accent-color); }
-          100% { border-color: var(--border-color); }
-        }
-        .advice-bubble {
-          animation: float 4s ease-in-out infinite;
-        }
-        .visual-preview-img {
-          transition: background-image 0.6s ease-in-out;
-        }
+        .advice-bubble { animation: float 4s ease-in-out infinite; }
         @media (max-width: 900px) {
-          .planner-card-split {
-            grid-template-columns: 1fr !important;
-          }
+          .planner-card-split { grid-template-columns: 1fr !important; }
           .visual-preview-panel {
             height: 180px !important;
             border-right: none !important;
             border-bottom: 1px solid var(--border-color) !important;
           }
-          .floating-advice-container {
-            position: relative !important;
-            top: auto !important;
-            right: auto !important;
-            width: 100% !important;
-            max-width: 600px !important;
-            margin: 20px auto 0 !important;
-            float: none !important;
-          }
         }
       `}</style>
 
-      {/* Header */}
       <Header />
-
-      {/* Floating AI Advice Assistant Bubble (positioned top-right) */}
       <TravelTipBubble />
 
-      {/* Main Workspace Layout */}
       <div
         style={{
           flex: 1,
@@ -202,10 +217,10 @@ function CreateTrip() {
           maxWidth: "1100px",
           margin: "0 auto",
           width: "100%",
-          boxSizing: "border-box"
+          boxSizing: "border-box",
         }}
       >
-        {/* Shortened Dynamic Heading Intro */}
+        {/* Heading */}
         <div style={{ textAlign: "center", marginBottom: "30px", color: "white" }}>
           <h2
             style={{
@@ -215,7 +230,7 @@ function CreateTrip() {
               letterSpacing: "-1px",
               lineHeight: "1.1",
               color: "#ffffff",
-              textShadow: "0 4px 15px rgba(0,0,0,0.4)"
+              textShadow: "0 4px 15px rgba(0,0,0,0.4)",
             }}
           >
             Smart Trips. Smarter Plans.
@@ -226,14 +241,14 @@ function CreateTrip() {
               fontSize: "16px",
               lineHeight: "1.4",
               margin: 0,
-              textShadow: "0 2px 8px rgba(0,0,0,0.4)"
+              textShadow: "0 2px 8px rgba(0,0,0,0.4)",
             }}
           >
             Plan your perfect trip with AI-powered insights, weather forecasts and local tips.
           </p>
         </div>
 
-        {/* Airbnb-style centered split glassmorphism card */}
+        {/* Card */}
         <div
           className="glass-panel planner-card-split"
           style={{
@@ -247,35 +262,133 @@ function CreateTrip() {
             WebkitBackdropFilter: "blur(25px)",
             display: "grid",
             gridTemplateColumns: "4fr 6fr",
-            minHeight: "480px"
+            minHeight: "480px",
           }}
         >
-          {/* LEFT: Dynamic Destination Preview Column */}
+          {/* Left: destination image */}
           <DestinationPreview previewImage={previewImage} />
 
-          {/* RIGHT: Compact Inputs Panel Column */}
-          <TripForm
-            from={from}
-            setFrom={setFrom}
-            to={to}
-            setTo={setTo}
-            startDate={startDate}
-            setStartDate={setStartDate}
-            endDate={endDate}
-            setEndDate={setEndDate}
-            travellers={travellers}
-            setTravellers={setTravellers}
-            budget={budget}
-            setBudget={setBudget}
-            travelStyle={travelStyle}
-            setTravelStyle={setTravelStyle}
-            transportPreference={transportPreference}
-            setTransportPreference={setTransportPreference}
+          {/* Right: form */}
+          <form
             onSubmit={handleGenerateTrip}
-          />
+            style={{
+              padding: "32px 28px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "18px",
+              justifyContent: "center",
+            }}
+          >
+            {/* From / To */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+              <div>
+                <label style={labelStyle}>STARTING LOCATION</label>
+                <input
+                  style={inputStyle}
+                  type="text"
+                  placeholder="e.g. Mumbai, India"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>WHERE TO?</label>
+                <input
+                  style={inputStyle}
+                  type="text"
+                  placeholder="e.g. Switzerland"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Start / End date */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+              <div>
+                <label style={labelStyle}>START DATE</label>
+                <input
+                  style={inputStyle}
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>END DATE</label>
+                <input
+                  style={inputStyle}
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Travellers / Budget */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+              <div>
+                <label style={labelStyle}>TRAVELLERS</label>
+                <select
+                  style={inputStyle}
+                  value={travellers}
+                  onChange={(e) => setTravellers(e.target.value)}
+                  required
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                    <option key={n} value={`${n} Traveller${n > 1 ? "s" : ""}`}>
+                      {n} Traveller{n > 1 ? "s" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>BUDGET (₹)</label>
+                <input
+                  style={inputStyle}
+                  type="number"
+                  placeholder="Enter budget in ₹"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  min="0"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Submit */}
+            <button
+              type="submit"
+              style={{
+                marginTop: "4px",
+                padding: "15px",
+                borderRadius: "12px",
+                border: "none",
+                background: "var(--accent-gradient)",
+                color: "#fff",
+                fontSize: "15px",
+                fontWeight: "700",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                transition: "opacity 0.2s",
+                width: "100%",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+            >
+              <Sparkles size={18} />
+              Generate Trip Plan
+            </button>
+          </form>
         </div>
 
-        {/* Feature Highlights Grid Section */}
         <AICapabilities />
       </div>
     </div>

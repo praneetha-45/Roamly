@@ -22,7 +22,7 @@ function Login() {
     }
   }, []);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     
     if (!email || !password) {
@@ -30,7 +30,7 @@ function Login() {
       return;
     }
 
-    const res = login(email, password, rememberMe);
+    const res = await login(email, password, rememberMe);
 
     if (!res.success) {
       if (res.error === "not_found") {

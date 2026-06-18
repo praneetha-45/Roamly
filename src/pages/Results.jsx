@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Calendar, Compass, Shield, Smile, Sparkles, MapPin, Star, Bed, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Calendar, Compass, Shield, Smile,Wallet, Sparkles, MapPin, Star, Bed, AlertTriangle } from "lucide-react";
 import Header from "../components/Header";
 import { useTrip } from "../context/TripContext";
 
@@ -27,14 +27,14 @@ function Results() {
   const { to } = currentTrip;
   const { itinerary: geminiData } = activeItinerary;
 
-  const itineraryDays = geminiData.itinerary || [];
+  const itineraryDays = Object.entries(geminiData.itinerary || {} ); 
   const hotels = geminiData.hotels || [];
-  const foods = geminiData.foods || [];
+  const foods = geminiData.restaurants || [];
   const breakdown = geminiData.budgetBreakdown || { accommodation: 0, travel: 0, food: 0, activities: 0 };
   const totalCost = breakdown.accommodation + breakdown.travel + breakdown.food + breakdown.activities;
   const travelTips = geminiData.travelTips || [];
   const etiquette = geminiData.etiquette || [];
-  const packing = geminiData.packing || [];
+  const packing = geminiData.packingList || [];
 
   return (
     <div
@@ -114,7 +114,7 @@ function Results() {
               </h2>
 
               <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
-                {itineraryDays.map((item, idx) => (
+                {itineraryDays.map(([day,activities], idx) => (
                   <div 
                     key={idx}
                     style={{
@@ -137,7 +137,13 @@ function Results() {
                         boxShadow: "0 0 10px var(--accent-bg-glow)"
                       }}
                     />
+                    <h3>{day.toUpperCase()}</h3>
 
+              {activities.map((act, actIdx) => (
+               <div key={actIdx}>
+                     {act}
+                    </div>
+                    ) )}
                     <h3 style={{ fontSize: "18px", fontWeight: "800", marginBottom: "12px" }}>
                       Day {item.day}: {item.title}
                     </h3>
