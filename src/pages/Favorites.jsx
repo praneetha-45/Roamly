@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Heart, Trash2, Calendar, Compass, ArrowRight, Star } from "lucide-react";
-import Header from "../components/Header";
+import Sidebar from "../components/Sidebar";
 import { useTrip } from "../context/TripContext";
 import toast from "react-hot-toast";
 
@@ -24,22 +24,21 @@ function Favorites() {
       style={{
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
         width: "100%",
-        paddingBottom: "60px",
+        background: "var(--bg-primary)",
+        position: "relative",
       }}
     >
-      {/* Header */}
-      <Header />
+      {/* Left Sidebar */}
+      <Sidebar currentActive="favorites" />
 
       {/* Main Content Workspace */}
       <div
         style={{
           flex: 1,
-          padding: "30px 40px",
-          maxWidth: "1300px",
-          margin: "0 auto",
-          width: "100%",
+          height: "100vh",
+          overflowY: "auto",
+          padding: "30px 40px 40px 30px",
           boxSizing: "border-box",
           position: "relative",
           zIndex: 5,

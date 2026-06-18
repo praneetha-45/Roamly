@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
-import Header from "../components/Header";
+import Sidebar from "../components/Sidebar";
 import { useTrip } from "../context/TripContext";
 import { generateItinerary } from "../services/geminiService";
 import { fetchWeatherForecast } from "../services/weatherService";
@@ -159,16 +159,9 @@ function CreateTrip() {
       style={{
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
         width: "100%",
+        background: "var(--bg-primary)",
         position: "relative",
-        overflowX: "hidden",
-        // Beautiful Yosemite Valley scenery photo background
-        backgroundImage: `linear-gradient(to bottom, rgba(11, 15, 25, 0.5), rgba(11, 15, 25, 0.75)), url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80")`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        paddingBottom: "80px"
       }}
     >
       {/* Dynamic Keyframes Injection */}
@@ -211,29 +204,39 @@ function CreateTrip() {
         }
       `}</style>
 
-      {/* Header */}
-      <Header />
+      {/* Left Sidebar */}
+      <Sidebar currentActive="plan" />
 
-      {/* Floating AI Advice Assistant Bubble (positioned top-right) */}
-      <TravelTipBubble />
-
-      {/* Main Workspace Layout */}
+      {/* Main content area */}
       <div
         style={{
           flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "30px 20px",
+          height: "100vh",
+          overflowY: "auto",
           position: "relative",
-          zIndex: 5,
-          maxWidth: "1100px",
-          margin: "0 auto",
-          width: "100%",
-          boxSizing: "border-box"
+          padding: "30px 40px 40px 30px",
+          boxSizing: "border-box",
+          backgroundImage: `linear-gradient(to bottom, rgba(11, 15, 25, 0.65), rgba(11, 15, 25, 0.85)), url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
         }}
       >
+        {/* Floating AI Advice Assistant Bubble (positioned top-right) */}
+        <TravelTipBubble />
+
+        {/* Inner container */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "100%",
+            maxWidth: "1100px",
+            margin: "0 auto",
+            boxSizing: "border-box"
+          }}
+        >
         {/* Shortened Dynamic Heading Intro */}
         <div style={{ textAlign: "center", marginBottom: "30px", color: "white" }}>
           <h2
@@ -306,6 +309,7 @@ function CreateTrip() {
 
         {/* Feature Highlights Grid Section */}
         <AICapabilities />
+      </div>
       </div>
     </div>
   );
