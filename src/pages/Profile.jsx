@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { User, Mail, Compass, Star, LogOut, Edit3, Check, X, ShieldAlert } from "lucide-react";
-import Header from "../components/Header";
+import Sidebar from "../components/Sidebar";
 import { useAuth } from "../context/AuthContext";
 import { useTrip } from "../context/TripContext";
 import toast from "react-hot-toast";
@@ -37,24 +37,27 @@ function Profile() {
       style={{
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
         width: "100%",
-        paddingBottom: "60px",
+        background: "var(--bg-primary)",
+        position: "relative",
       }}
     >
-      {/* Header */}
-      <Header />
+      {/* Left Sidebar */}
+      <Sidebar currentActive="profile" />
 
       {/* Main Container */}
       <div
         style={{
           flex: 1,
+          height: "100vh",
+          overflowY: "auto",
+          padding: "30px 40px 40px 30px",
+          boxSizing: "border-box",
+          position: "relative",
+          zIndex: 5,
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
-          padding: "40px 20px",
-          position: "relative",
-          zIndex: 5,
         }}
       >
         <div

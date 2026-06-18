@@ -17,9 +17,10 @@ export async function generateItinerary(tripData) {
     Generate a comprehensive, premium travel itinerary for a trip from "${tripData.from}" to "${tripData.to}" for "${tripData.travellers}".
     Trip duration: ${tripData.days} (From: ${tripData.startDate} to ${tripData.endDate}).
     Budget tier: "${tripData.budget}".
-    Travel style preference: "${tripData.travelStyle || 'any'}".
-    Transportation preference: "${tripData.transportPreference || 'any'}".
-    User general preferences: "${tripData.preferences ? tripData.preferences.join(', ') : 'any'}".
+    Travel pace: "${tripData.travelPace || 'balanced'}".
+    Stay style: "${tripData.accommodationPreference || 'any'}".
+    Travel vibes: "${tripData.vibes ? tripData.vibes.join(', ') : 'any'}".
+    Food preferences: "${tripData.foodPreferences ? tripData.foodPreferences.join(', ') : 'any'}".
 
     You must output a single valid JSON object. Do NOT wrap the JSON in markdown blocks like \`\`\`json or \`\`\`. The JSON structure must match the following schema:
     {
@@ -32,29 +33,28 @@ export async function generateItinerary(tripData) {
         "budget": "string",
         "days": "string"
       },
-      "itinerary": [
-        {
-          "day": number,
-          "title": "string",
-          "activities": ["string"]
-        }
-      ],
-      "attractions": [
+      "cities": [
         {
           "name": "string",
-          "desc": "string"
-        }
-      ],
-      "gems": [
-        {
-          "name": "string",
-          "desc": "string"
-        }
-      ],
-      "foods": [
-        {
-          "name": "string",
-          "desc": "string"
+          "reasoning": "string",
+          "attractions": [
+            {
+              "name": "string",
+              "desc": "string"
+            }
+          ],
+          "gems": [
+            {
+              "name": "string",
+              "desc": "string"
+            }
+          ],
+          "foods": [
+            {
+              "name": "string",
+              "desc": "string"
+            }
+          ]
         }
       ],
       "budgetBreakdown": {
@@ -81,10 +81,22 @@ export async function generateItinerary(tripData) {
           "price": "string",
           "desc": "string"
         }
+      ],
+      "itinerary": [
+        {
+          "day": number,
+          "title": "string",
+          "activities": ["string"]
+        }
       ]
     }
 
-    Please make all costs, estimates, and values suited to the chosen budget tier in Indian Rupees (₹). Make sure attractions, hidden gems, food recommendations, and hotels are highly relevant to "${tripData.to}". Make sure the itinerary has exactly the number of days specified: ${tripData.days}.
+    Instructions:
+    1. Identify 1 to 3 popular cities/destinations inside "${tripData.to}" to group items under.
+    2. Provide reasoning for why each city was selected matching the travel vibes and food preferences.
+    3. Make sure attractions, hidden gems, and local food items are grouped under their respective city in the "cities" list.
+    4. Keep all estimated costs in the budgetBreakdown and hotels suited to the user's budget "${tripData.budget}" in Indian Rupees (₹).
+    5. Output exactly the number of days specified: ${tripData.days}.
   `;
 
   try {
@@ -174,12 +186,6 @@ function generateFallbackItinerary(tripData) {
     });
   }
 
-  // Find if we have static place assets
-  const placeAsset = destinations.find(p => p.name.toLowerCase().includes(cityName.toLowerCase())) || {
-    hero: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1800&q=80",
-    description: `A stunning escape filled with local culture, beautiful streets, and incredible food.`
-  };
-
   return {
     isDemo: true,
     tripSummary: {
@@ -192,20 +198,39 @@ function generateFallbackItinerary(tripData) {
       days: tripData.days
     },
     itinerary,
+    cities: [
+      {
+        name: cityName,
+        reasoning: `${cityName} matches your travel pace and stays. It is selected because it offers scenic sightseeing and landmarks that align with your chosen vibes.`,
+        attractions: [
+          { name: `${cityName} Grand Cathedral`, desc: `A breathtaking architectural landmark in ${cityName} offering rich history and stunning views.` },
+          { name: `The Gardens of ${cityName}`, desc: `A tranquil park featuring native flora, water fountains, and peaceful walking pathways.` },
+          { name: `${cityName} Cultural Square`, desc: `The vibrant heart of the city featuring local street performance, cafes, and historic statues.` }
+        ],
+        gems: [
+          { name: `Secret Alleyways of ${cityName}`, desc: `A quiet labyrinth of vintage shops, cozy bookshops, and artisan coffee stands.` },
+          { name: `${cityName} Skyline Lookout`, desc: `An elevated vista point away from the crowd, perfect for watching the sunset.` },
+          { name: `The Riverside Trail`, desc: `A scenic, shaded walking path along the local river lined with quaint benches.` }
+        ],
+        foods: [
+          { name: `${cityName} Savory Stew`, desc: `A rich broth cooked slowly with locally-sourced spices and tender ingredients.` },
+          { name: `Fresh Baked ${cityName} Pastry`, desc: `A flaky, sweet local delicacy prepared fresh every morning by neighborhood bakers.` },
+          { name: `Spiced Street Kebabs`, desc: `Popular grilled skewers glazed with traditional sauces, found in local markets.` }
+        ]
+      }
+    ],
+    // Flat fallbacks for backward compatibility
     attractions: [
       { name: `${cityName} Grand Cathedral`, desc: `A breathtaking architectural landmark in ${cityName} offering rich history and stunning views.` },
-      { name: `The Gardens of ${cityName}`, desc: `A tranquil park featuring native flora, water fountains, and peaceful walking pathways.` },
-      { name: `${cityName} Cultural Square`, desc: `The vibrant heart of the city featuring local street performance, cafes, and historic statues.` }
+      { name: `The Gardens of ${cityName}`, desc: `A tranquil park featuring native flora, water fountains, and peaceful walking pathways.` }
     ],
     gems: [
       { name: `Secret Alleyways of ${cityName}`, desc: `A quiet labyrinth of vintage shops, cozy bookshops, and artisan coffee stands.` },
-      { name: `${cityName} Skyline Lookout`, desc: `An elevated vista point away from the crowd, perfect for watching the sunset.` },
-      { name: `The Riverside Trail`, desc: `A scenic, shaded walking path along the local river lined with quaint benches.` }
+      { name: `${cityName} Skyline Lookout`, desc: `An elevated vista point away from the crowd, perfect for watching the sunset.` }
     ],
     foods: [
       { name: `${cityName} Savory Stew`, desc: `A rich broth cooked slowly with locally-sourced spices and tender ingredients.` },
-      { name: `Fresh Baked ${cityName} Pastry`, desc: `A flaky, sweet local delicacy prepared fresh every morning by neighborhood bakers.` },
-      { name: `Spiced Street Kebabs`, desc: `Popular grilled skewers glazed with traditional sauces, found in local markets.` }
+      { name: `Fresh Baked ${cityName} Pastry`, desc: `A flaky, sweet local delicacy prepared fresh every morning by neighborhood bakers.` }
     ],
     budgetBreakdown: {
       accommodation: Math.round(accommodation),

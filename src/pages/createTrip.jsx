@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
-import Header from "../components/Header";
+import Sidebar from "../components/Sidebar";
 import { useTrip } from "../context/TripContext";
 import axios from "axios";
 import destinations from "../data/places";
@@ -10,7 +10,6 @@ import LoadingScreen from "../components/create-trip/LoadingScreen";
 import TravelTipBubble from "../components/create-trip/TravelTipBubble";
 import DestinationPreview from "../components/create-trip/DestinationPreview";
 import AICapabilities from "../components/create-trip/AICapabilities";
-import { Sparkles } from "lucide-react";
 
 function CreateTrip() {
   const navigate = useNavigate();
@@ -22,18 +21,21 @@ function CreateTrip() {
   const [travellers, setTravellers] = useState("2 Travellers");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [budget, setBudget] = useState("");
+  const [budget, setBudget] = useState("Mid-Range (₹₹)");
+
+  // State for optional inputs
+  const [travelStyle, setTravelStyle] = useState("");
+  const [transportPreference, setTransportPreference] = useState("");
+
   const [isLoading, setIsLoading] = useState(false);
 
-  const [previewImage, setPreviewImage] = useState(
-    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80"
-  );
+  // Dynamic preview image
+  const [previewImage, setPreviewImage] = useState("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
 
+  // Dynamic preview image effect based on typed destination
   useEffect(() => {
     if (!to) {
-      setPreviewImage(
-        "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80"
-      );
+      setPreviewImage("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
       return;
     }
     const cleanTo = to.toLowerCase().split(",")[0].trim();
@@ -43,11 +45,21 @@ function CreateTrip() {
     if (matched) {
       setPreviewImage(matched.hero);
     } else {
-      setPreviewImage(
-        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
-      );
+      // Fallback dynamic landscape cover
+      setPreviewImage("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80");
     }
   }, [to]);
+
+  // Rotates the image index every 10 seconds (each image stays for 10 seconds)
+  useEffect(() => {
+    if (activeImages.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % activeImages.length);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [activeImages.length]);
 
   const handleGenerateTrip = async (e) => {
     e.preventDefault();
@@ -83,7 +95,9 @@ function CreateTrip() {
       endDate,
       budget,
       days: daysStr,
-      preferences,
+      travelStyle,
+      transportPreference,
+      preferences
     };
 
     try {
@@ -173,15 +187,16 @@ function CreateTrip() {
       style={{
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
         width: "100%",
+        background: "var(--bg-primary)",
         position: "relative",
         overflowX: "hidden",
+        // Beautiful Yosemite Valley scenery photo background
         backgroundImage: `linear-gradient(to bottom, rgba(11, 15, 25, 0.5), rgba(11, 15, 25, 0.75)), url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80")`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
-        paddingBottom: "80px",
+        paddingBottom: "80px"
       }}
     >
       <style>{`
@@ -190,7 +205,21 @@ function CreateTrip() {
           50% { transform: translateY(-8px); }
           100% { transform: translateY(0px); }
         }
-        .advice-bubble { animation: float 4s ease-in-out infinite; }
+        @keyframes subtleZoom {
+          0% { transform: scale(1.0); }
+          100% { transform: scale(1.05); }
+        }
+        @keyframes borderGlow {
+          0% { border-color: var(--border-color); }
+          50% { border-color: var(--accent-color); }
+          100% { border-color: var(--border-color); }
+        }
+        .advice-bubble {
+          animation: float 4s ease-in-out infinite;
+        }
+        .visual-preview-img {
+          transition: background-image 0.6s ease-in-out;
+        }
         @media (max-width: 900px) {
           .planner-card-split { grid-template-columns: 1fr !important; }
           .visual-preview-panel {
@@ -201,9 +230,13 @@ function CreateTrip() {
         }
       `}</style>
 
+      {/* Header */}
       <Header />
+
+      {/* Floating AI Advice Assistant Bubble (positioned top-right) */}
       <TravelTipBubble />
 
+      {/* Main Workspace Layout */}
       <div
         style={{
           flex: 1,
@@ -217,10 +250,10 @@ function CreateTrip() {
           maxWidth: "1100px",
           margin: "0 auto",
           width: "100%",
-          boxSizing: "border-box",
+          boxSizing: "border-box"
         }}
       >
-        {/* Heading */}
+        {/* Shortened Dynamic Heading Intro */}
         <div style={{ textAlign: "center", marginBottom: "30px", color: "white" }}>
           <h2
             style={{
@@ -268,8 +301,24 @@ function CreateTrip() {
           {/* Left: destination image */}
           <DestinationPreview previewImage={previewImage} />
 
-          {/* Right: form */}
-          <form
+          {/* RIGHT: Compact Inputs Panel Column */}
+          <TripForm
+            from={from}
+            setFrom={setFrom}
+            to={to}
+            setTo={setTo}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+            travellers={travellers}
+            setTravellers={setTravellers}
+            budget={budget}
+            setBudget={setBudget}
+            travelStyle={travelStyle}
+            setTravelStyle={setTravelStyle}
+            transportPreference={transportPreference}
+            setTransportPreference={setTransportPreference}
             onSubmit={handleGenerateTrip}
             style={{
               padding: "32px 28px",
@@ -390,6 +439,7 @@ function CreateTrip() {
         </div>
 
         <AICapabilities />
+      </div>
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Load remembered email on mount
   useEffect(() => {
@@ -24,6 +25,7 @@ function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setErrorMessage("");
     
     if (!email || !password) {
       toast.error("Please fill in all fields.");
@@ -34,12 +36,8 @@ function Login() {
 
     if (!res.success) {
       if (res.error === "not_found") {
-        toast.error("User does not exist. Please create an account.", {
-          duration: 2000
-        });
-        setTimeout(() => {
-          navigate("/signup");
-        }, 2000);
+        setErrorMessage("User does not exist. Please create an account.");
+        toast.error("Login failed: User not found.");
       } else if (res.error === "wrong_password") {
         toast.error("Incorrect password! Please try again.");
       }
@@ -115,6 +113,42 @@ function Login() {
               Login to continue planning your next escape
             </p>
           </div>
+
+          {/* Failure Alert Box */}
+          {errorMessage && (
+            <div
+              style={{
+                background: "rgba(239, 68, 68, 0.1)",
+                border: "1px solid #ef4444",
+                padding: "16px",
+                borderRadius: "12px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+                textAlign: "center"
+              }}
+            >
+              <span style={{ fontSize: "14px", color: "#f87171", fontWeight: "600" }}>{errorMessage}</span>
+              <button
+                type="button"
+                onClick={() => navigate("/signup")}
+                className="glass-btn"
+                style={{
+                  background: "#ef4444",
+                  border: "none",
+                  padding: "8px 16px",
+                  fontSize: "13px",
+                  borderRadius: "8px",
+                  boxShadow: "0 4px 12px rgba(239,68,68,0.3)",
+                  width: "fit-content",
+                  alignSelf: "center",
+                  minHeight: "auto"
+                }}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
 
           {/* Form */}
           <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>

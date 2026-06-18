@@ -13,21 +13,20 @@ import {
 const travellerOptions = ["1 Traveller", "2 Travellers", "3-4 Travellers (Family)", "5+ Travellers (Group)"];
 
 
-const travelStyleOptions = [
+const travelPaceOptions = [
   { value: "", label: "No Preference" },
-  { value: "Adventure", label: "🚵 Adventure" },
-  { value: "Relaxation", label: "😌 Relaxation" },
-  { value: "Cultural", label: "🏛️ Cultural & Historical" },
-  { value: "Nature", label: "🍃 Nature & Wildlife" },
-  { value: "Wellness", label: "🧘 Spa & Wellness" }
+  { value: "Slow Relaxed", label: "🐌 Slow Relaxed" },
+  { value: "Balanced", label: "⚖️ Balanced" },
+  { value: "Fast Paced", label: "⚡ Fast Paced" }
 ];
 
-const transportOptions = [
+const accommodationOptions = [
   { value: "", label: "No Preference" },
-  { value: "Flight", label: "✈️ Flight" },
-  { value: "Train", label: "🚆 Train" },
-  { value: "Bus", label: "🚌 Bus" },
-  { value: "Taxi/Car", label: "🚗 Taxi / Car" }
+  { value: "Hostel", label: "🏢 Hostel" },
+  { value: "Budget Hotel", label: "🏨 Budget Hotel" },
+  { value: "Mid Range Hotel", label: "🏢 Mid Range Hotel" },
+  { value: "Luxury Hotel", label: "🏰 Luxury Hotel" },
+  { value: "Resort", label: "🏝️ Resort" }
 ];
 
 function TripForm({
@@ -43,10 +42,10 @@ function TripForm({
   setTravellers,
   budget,
   setBudget,
-  travelStyle,
-  setTravelStyle,
-  transportPreference,
-  setTransportPreference,
+  travelPace,
+  setTravelPace,
+  accommodationPreference,
+  setAccommodationPreference,
   onSubmit
 }) {
   return (
@@ -186,22 +185,22 @@ function TripForm({
           </div>
         </div>
 
-        {/* Row 4 (Optional): Travel Style & Transport */}
+        {/* Row 4 (Optional): Travel Pace & Accommodation Preference */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-          {/* Travel Style */}
+          {/* Travel Pace */}
           <div style={{ display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
             <label style={{ fontSize: "12px", fontWeight: "500", textTransform: "uppercase", color: "var(--text-muted)", letterSpacing: "0.5px" }}>
-              Travel Style (Optional)
+              Travel Pace (Optional)
             </label>
             <div style={{ position: "relative" }}>
               <Luggage size={16} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", pointerEvents: "none" }} />
               <select
-                value={travelStyle}
-                onChange={(e) => setTravelStyle(e.target.value)}
+                value={travelPace}
+                onChange={(e) => setTravelPace(e.target.value)}
                 className="glass-input"
-                style={{ paddingLeft: "38px", cursor: "pointer", color: travelStyle ? "var(--text-primary)" : "var(--text-muted)" }}
+                style={{ paddingLeft: "38px", cursor: "pointer", color: travelPace ? "var(--text-primary)" : "var(--text-muted)" }}
               >
-                {travelStyleOptions.map((opt) => (
+                {travelPaceOptions.map((opt) => (
                   <option key={opt.value} value={opt.value} style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
                     {opt.label}
                   </option>
@@ -210,20 +209,20 @@ function TripForm({
             </div>
           </div>
 
-          {/* Transport Pref */}
+          {/* Accommodation Preference */}
           <div style={{ display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
             <label style={{ fontSize: "12px", fontWeight: "500", textTransform: "uppercase", color: "var(--text-muted)", letterSpacing: "0.5px" }}>
-              Transport Pref (Optional)
+              Stay Preference (Optional)
             </label>
             <div style={{ position: "relative" }}>
               <Car size={16} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", pointerEvents: "none" }} />
               <select
-                value={transportPreference}
-                onChange={(e) => setTransportPreference(e.target.value)}
+                value={accommodationPreference}
+                onChange={(e) => setAccommodationPreference(e.target.value)}
                 className="glass-input"
-                style={{ paddingLeft: "38px", cursor: "pointer", color: transportPreference ? "var(--text-primary)" : "var(--text-muted)" }}
+                style={{ paddingLeft: "38px", cursor: "pointer", color: accommodationPreference ? "var(--text-primary)" : "var(--text-muted)" }}
               >
-                {transportOptions.map((opt) => (
+                {accommodationOptions.map((opt) => (
                   <option key={opt.value} value={opt.value} style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
                     {opt.label}
                   </option>

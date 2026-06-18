@@ -1,7 +1,12 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+<<<<<<< HEAD
 import { ArrowLeft, Calendar, Compass, Shield, Smile,Wallet, Sparkles, MapPin, Star, Bed, AlertTriangle } from "lucide-react";
 import Header from "../components/Header";
+=======
+import { ArrowLeft, Calendar, Compass, Shield, Smile, Sparkles, MapPin, Star, Bed, AlertTriangle } from "lucide-react";
+import Sidebar from "../components/Sidebar";
+>>>>>>> f9ca5d44931c6d32db95a81b5e3d0338513cb48b
 import { useTrip } from "../context/TripContext";
 
 function Results() {
@@ -10,8 +15,8 @@ function Results() {
 
   if (!currentTrip || !activeItinerary) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-        <Header />
+      <div style={{ minHeight: "100vh", display: "flex", width: "100%", background: "var(--bg-primary)" }}>
+        <Sidebar currentActive="dashboard" />
         <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center" }}>
           <div className="glass-panel" style={{ padding: "30px", textAlign: "center" }}>
             <p>No active itinerary found. Please generate a trip first.</p>
@@ -41,22 +46,21 @@ function Results() {
       style={{
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
         width: "100%",
-        paddingBottom: "80px",
+        background: "var(--bg-primary)",
+        position: "relative",
       }}
     >
-      {/* Header */}
-      <Header />
+      {/* Left Sidebar */}
+      <Sidebar currentActive="dashboard" />
 
       {/* Main Container */}
       <div
         style={{
           flex: 1,
-          padding: "30px 40px",
-          maxWidth: "1300px",
-          margin: "0 auto",
-          width: "100%",
+          height: "100vh",
+          overflowY: "auto",
+          padding: "30px 40px 40px 30px",
           boxSizing: "border-box",
           position: "relative",
           zIndex: 5,

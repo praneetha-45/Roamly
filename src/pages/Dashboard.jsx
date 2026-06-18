@@ -1,65 +1,54 @@
 import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
-  CloudSun, 
+  Bell, 
   MapPin, 
-  Compass, 
-  Utensils, 
-  PieChart as ChartIcon, 
-  TrendingUp, 
-  Calendar, 
-  Users, 
   Wallet, 
-  ArrowLeft,
-  Flame,
-  Plane,
-  Train,
-  Car,
-  Heart,
-  Eye,
-  Info
+  CheckCircle, 
+  Sun, 
+  Sparkles, 
+  Lightbulb, 
+  ArrowRight,
+  ChevronDown
 } from "lucide-react";
-import { 
-  ResponsiveContainer, 
-  PieChart, 
-  Pie, 
-  Cell, 
-  Tooltip, 
-  Legend 
-} from "recharts";
-import Header from "../components/Header";
+import Sidebar from "../components/Sidebar";
 import destinations from "../data/places";
 import { useTrip } from "../context/TripContext";
+import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 
-// Helper for transport icons
-const getTransportIcon = (mode) => {
-  const lower = mode.toLowerCase();
-  if (lower.includes("flight") || lower.includes("plane") || lower.includes("air")) return Plane;
-  if (lower.includes("train") || lower.includes("rail") || lower.includes("metro")) return Train;
-  return Car; // fallback
-};
+// Import refactored dashboard subcomponents
+import WeatherCard from "../components/dashboard/WeatherCard";
+import AttractionsCard from "../components/dashboard/AttractionsCard";
+import HiddenGemsCard from "../components/dashboard/HiddenGemsCard";
+import LocalFoodCard from "../components/dashboard/LocalFoodCard";
+import BudgetChartCard from "../components/dashboard/BudgetChartCard";
 
-// Helper for weather icons/emojis based on condition group
-const getWeatherEmoji = (group) => {
-  const lower = (group || "").toLowerCase();
-  if (lower.includes("clear") || lower.includes("sun")) return "☀️";
-  if (lower.includes("cloud") || lower.includes("mist") || lower.includes("fog")) return "☁️";
-  if (lower.includes("rain") || lower.includes("drizzle") || lower.includes("shower")) return "🌧️";
-  if (lower.includes("snow") || lower.includes("ice")) return "❄️";
-  if (lower.includes("storm") || lower.includes("thunder")) return "⛈️";
-  return "🌤️";
+// Helper for best season estimation
+const getBestTimeToVisit = (destinationName) => {
+  const dest = (destinationName || "").toLowerCase();
+  if (dest.includes("switzerland")) return { time: "May - Sep", desc: "Pleasant & Comfortable" };
+  if (dest.includes("bali")) return { time: "Apr - Oct", desc: "Dry Season, Perfect Beaches" };
+  if (dest.includes("tokyo") || dest.includes("japan")) return { time: "Mar - May", desc: "Cherry Blossoms & Cool Weather" };
+  if (dest.includes("paris") || dest.includes("france")) return { time: "Apr - Jun", desc: "Mild Weather & Flower Blooms" };
+  if (dest.includes("london") || dest.includes("uk") || dest.includes("kingdom")) return { time: "May - Sep", desc: "Warm Days & Summer Festivals" };
+  if (dest.includes("new york") || dest.includes("usa") || dest.includes("states")) return { time: "Sep - Nov", desc: "Autumn Foliage & Cool Breeze" };
+  if (dest.includes("rome") || dest.includes("italy")) return { time: "Apr - Jun", desc: "Spring Sunshine & Sightseeing" };
+  if (dest.includes("santorini") || dest.includes("greece")) return { time: "May - Oct", desc: "Sunny Skies & Warm Seas" };
+  if (dest.includes("dubai")) return { time: "Nov - Mar", desc: "Cool Evenings & Outdoor Events" };
+  if (dest.includes("maldives")) return { time: "Nov - Apr", desc: "Sunny Days & Clear Waters" };
+  return { time: "Nov - Apr", desc: "Pleasant Weather & Best Sightseeing" };
 };
 
 function Dashboard() {
   const navigate = useNavigate();
   const { currentTrip, activeItinerary, toggleFavorite, isFavorite, myTrips } = useTrip();
+  const { user } = useAuth();
 
   // Redirect to Create Trip if no active trip or itinerary is available
   useEffect(() => {
     if (!currentTrip || !activeItinerary) {
       if (myTrips && myTrips.length > 0) {
-        // Automatically load latest trip
         toast.info("Loading your most recent trip.");
       } else {
         toast.error("Please plan a trip first!");
@@ -71,11 +60,8 @@ function Dashboard() {
   // Fallback checking to prevent render errors while redirecting
   if (!currentTrip || !activeItinerary) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-        <Header />
-        <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center" }}>
-          <p>Redirecting to trip planning...</p>
-        </div>
+      <div style={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center", background: "var(--bg-primary)" }}>
+        <p style={{ color: "var(--text-secondary)", fontWeight: "600" }}>Redirecting to trip planning...</p>
       </div>
     );
   }
@@ -83,12 +69,23 @@ function Dashboard() {
   const { from, to, travellers, startDate, endDate, budget, days } = currentTrip;
   const { itinerary: geminiData } = activeItinerary;
   const weatherForecast = activeItinerary.weather || [];
+  const travelTips = geminiData.travelTips || [];
 
-  // Find image asset from places.js for background
+  const cities = geminiData.cities || [
+    {
+      name: to.split(",")[0].trim(),
+      reasoning: `Selected because it matches your vibes for ${to}.`,
+      attractions: geminiData.attractions || [],
+      gems: geminiData.gems || [],
+      foods: geminiData.foods || []
+    }
+  ];
+
+  // Find image asset from places.js for background cover
   const destinationKey = to.toLowerCase().split(",")[0].trim();
   const placeData = destinations.find(p => p.name.toLowerCase().includes(destinationKey)) || {
-    hero: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1800&q=80",
-    description: `A beautiful escape to ${to} featuring local culture, heritage, and scenic points.`
+    hero: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1800&q=80",
+    description: `A beautiful escape to ${to} featuring local culture and landmarks.`
   };
 
   const isFav = isFavorite(to);
@@ -102,507 +99,332 @@ function Dashboard() {
     toast.success(isFav ? "Removed from Favorites" : "Saved to Favorites!");
   };
 
-  // Recharts Chart Details
   const breakdown = geminiData.budgetBreakdown || { accommodation: 20000, travel: 30000, food: 10000, activities: 10000 };
-  const totalCost = breakdown.accommodation + breakdown.travel + breakdown.food + breakdown.activities;
+  const totalCost = (breakdown.accommodation || 0) + (breakdown.travel || 0) + (breakdown.food || 0) + (breakdown.activities || 0);
 
-  const budgetData = [
-    { name: "Accommodation", value: breakdown.accommodation, color: "#6366f1" },
-    { name: "Flights & Travel", value: breakdown.travel, color: "#a855f7" },
-    { name: "Food & Meals", value: breakdown.food, color: "#ec4899" },
-    { name: "Activities & Spots", value: breakdown.activities, color: "#3b82f6" }
-  ];
+  // User details fallback
+  const userName = user?.fullName ? user.fullName.split(" ")[0] : "Explorer";
+  const userAvatar = user?.avatar || "https://api.dicebear.com/7.x/adventurer/svg?seed=Roamly";
+
+  const season = getBestTimeToVisit(to);
+
+  // Default Travel Tip text
+  const primaryTipText = travelTips.length > 0 
+    ? travelTips[0] 
+    : `Remember to keep local currency handy and double-check weather guides before departing!`;
 
   return (
     <div
       style={{
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
         width: "100%",
-        paddingBottom: "50px",
+        background: "var(--bg-primary)",
+        position: "relative",
+        overflow: "hidden",
+        boxSizing: "border-box"
       }}
     >
-      {/* Header */}
-      <Header />
+      {/* Left Navigation Sidebar */}
+      <Sidebar currentActive="dashboard" />
 
-      {/* Main Workspace */}
+      {/* Main content scroll column */}
       <div
         style={{
           flex: 1,
-          padding: "30px 40px",
+          height: "100vh",
+          overflowY: "auto",
+          padding: "30px 40px 40px 30px",
+          boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
-          gap: "30px",
-          maxWidth: "1300px",
-          margin: "0 auto",
-          width: "100%",
-          boxSizing: "border-box",
-          position: "relative",
-          zIndex: 5,
+          gap: "24px"
         }}
       >
-        {/* Navigation & Header Summary */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "15px" }}>
-          <button
-            onClick={() => navigate("/create-trip")}
-            className="glass-btn-secondary"
-            style={{ padding: "8px 16px", borderRadius: "10px", fontSize: "14px" }}
-          >
-            <ArrowLeft size={16} />
-            Edit Trip details
-          </button>
-
-          {/* Trip Summary Section */}
-          <div
-            className="glass-panel"
-            style={{
-              padding: "10px 24px",
-              display: "flex",
-              gap: "24px",
-              flexWrap: "wrap",
-              alignItems: "center",
-              fontSize: "14px",
-              border: "1px solid var(--border-color)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <MapPin size={16} style={{ color: "var(--accent-color)" }} />
-              <strong>{from}</strong> → <strong>{to}</strong>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <Users size={16} style={{ color: "var(--accent-color)" }} />
-              <span>{travellers}</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <Calendar size={16} style={{ color: "var(--accent-color)" }} />
-              <span>
-                {startDate} to {endDate} ({days})
-              </span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <Wallet size={16} style={{ color: "var(--accent-color)" }} />
-              <span>{budget}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Dashboard Title & Hero Grid */}
+        {/* Scenic Backdrop Header Banner Card */}
         <div
           className="glass-panel"
           style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
+            position: "relative",
+            minHeight: "260px",
             borderRadius: "24px",
             overflow: "hidden",
-            boxShadow: "var(--shadow-lg)",
-            border: "1px solid var(--border-color)",
+            backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.6)), url(${placeData.hero})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: "30px",
+            boxSizing: "border-box",
+            border: "1px solid rgba(255,255,255,0.15)",
+            boxShadow: "var(--shadow-md)"
           }}
         >
-          {/* Hero text */}
-          <div
-            style={{
-              padding: "45px",
-              textAlign: "left",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              gap: "18px",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  background: "var(--accent-bg-glow)",
-                  padding: "6px 12px",
+          {/* Top Bar inside Banner */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", width: "100%" }}>
+            {/* Title & Greetings */}
+            <div style={{ textAlign: "left", color: "white" }}>
+              <span style={{ fontSize: "14px", fontWeight: "600", color: "rgba(255,255,255,0.85)" }}>
+                Hello, {userName}! 👋
+              </span>
+              <h1 style={{ fontSize: "36px", fontWeight: "900", margin: "6px 0 2px 0", fontFamily: "var(--heading)", lineHeight: "1.1", textShadow: "0 2px 4px rgba(0,0,0,0.3)" }}>
+                Let's plan your perfect getaway
+              </h1>
+              <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.75)", margin: 0, textShadow: "0 1px 2px rgba(0,0,0,0.2)" }}>
+                Smart trips • Best places • Within your budget
+              </p>
+            </div>
+
+            {/* Profile Dropdown & Badge Container */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "12px" }}>
+              {/* User profile row */}
+              <div 
+                style={{ 
+                  display: "flex", 
+                  alignItems: "center", 
+                  gap: "10px", 
+                  background: "rgba(0, 0, 0, 0.4)", 
+                  padding: "6px 14px", 
                   borderRadius: "20px",
-                  border: "1px solid var(--accent-color)",
-                  color: "var(--accent-color)",
-                  fontSize: "12px",
-                  fontWeight: "700",
+                  backdropFilter: "blur(8px)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  color: "white",
+                  fontSize: "13px",
+                  fontWeight: "700"
                 }}
               >
-                <Compass size={14} />
-                AI GENERATED TRIP PLAN
+                <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Bell size={14} style={{ marginRight: "10px", color: "rgba(255,255,255,0.8)", cursor: "pointer" }} />
+                  <img 
+                    src={userAvatar} 
+                    alt={userName} 
+                    style={{ width: "24px", height: "24px", borderRadius: "50%", background: "#fff", border: "1px solid rgba(255,255,255,0.2)" }} 
+                  />
+                </div>
+                <span>Hi, {userName}</span>
+                <ChevronDown size={14} style={{ opacity: 0.7 }} />
               </div>
 
-              {/* Favorites Save/Remove Button */}
-              <button
-                onClick={handleToggleFavorite}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: isFav ? "#ef4444" : "var(--text-secondary)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontWeight: "700",
-                  fontSize: "14px",
-                  transition: "color 0.2s ease"
+              {/* Destination Badge */}
+              <div 
+                style={{ 
+                  background: "rgba(255, 255, 255, 0.15)", 
+                  backdropFilter: "blur(12px)", 
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  padding: "8px 14px", 
+                  borderRadius: "14px",
+                  color: "white",
+                  textAlign: "right",
+                  maxWidth: "200px"
                 }}
               >
-                <Heart size={20} fill={isFav ? "#ef4444" : "none"} />
-                {isFav ? "Saved" : "Save Destination"}
-              </button>
+                <strong style={{ fontSize: "11px", display: "block", textTransform: "uppercase", letterSpacing: "0.5px", color: "rgba(255,255,255,0.9)" }}>
+                  📍 {to.split(",")[0]}
+                </strong>
+                <span style={{ fontSize: "9px", color: "rgba(255,255,255,0.7)" }}>Dream. Explore. Discover.</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Form parameters overlay at bottom of banner */}
+          <div 
+            style={{ 
+              background: "var(--bg-card)",
+              backdropFilter: "blur(20px)",
+              border: "1px solid var(--border-color)",
+              padding: "16px 20px", 
+              borderRadius: "16px",
+              display: "flex",
+              gap: "20px",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              boxSizing: "border-box",
+              marginTop: "20px",
+              flexWrap: "wrap",
+              boxShadow: "var(--shadow-sm)"
+            }}
+          >
+            {/* From */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left", flex: 1, minWidth: "120px" }}>
+              <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: "800", textTransform: "uppercase" }}>From</span>
+              <strong style={{ fontSize: "14px", color: "var(--text-primary)" }}>{from}</strong>
             </div>
 
-            <h1 style={{ fontSize: "42px", fontWeight: "900", margin: 0, lineHeight: "1.1" }}>
-              Your Adventure in {to.split(",")[0]}
-            </h1>
-            
-            <p style={{ margin: 0, fontSize: "16px", color: "var(--text-secondary)" }}>
-              We've processed your travel dates and budget to create a custom travel guide featuring weather forecasts, sights, hidden gems, and travel costs in Rupees.
-            </p>
+            {/* To */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left", flex: 1, minWidth: "120px" }}>
+              <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: "800", textTransform: "uppercase" }}>To</span>
+              <strong style={{ fontSize: "14px", color: "var(--text-primary)" }}>{to}</strong>
+            </div>
 
+            {/* Travellers */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left", flex: 1, minWidth: "80px" }}>
+              <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: "800", textTransform: "uppercase" }}>Travellers</span>
+              <strong style={{ fontSize: "14px", color: "var(--text-primary)" }}>{travellers}</strong>
+            </div>
+
+            {/* Days of stay */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left", flex: 1, minWidth: "80px" }}>
+              <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: "800", textTransform: "uppercase" }}>Days of Stay</span>
+              <strong style={{ fontSize: "14px", color: "var(--text-primary)" }}>{days} Days</strong>
+            </div>
+
+            {/* Budget */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px", textAlign: "left", flex: 1, minWidth: "100px" }}>
+              <span style={{ fontSize: "10px", color: "var(--text-muted)", fontWeight: "800", textTransform: "uppercase" }}>Budget</span>
+              <strong style={{ fontSize: "14px", color: "var(--text-primary)" }}>{budget}</strong>
+            </div>
+
+            {/* Button */}
             <button
-              onClick={() => navigate("/results")}
-              className="glass-btn"
-              style={{ padding: "12px 24px", alignSelf: "flex-start", marginTop: "10px" }}
+              onClick={() => navigate("/create-trip")}
+              style={{
+                background: "var(--accent-gradient)",
+                border: "none",
+                borderRadius: "12px",
+                color: "var(--text-inverse)",
+                fontWeight: "700",
+                fontSize: "13px",
+                padding: "12px 24px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                boxShadow: "0 4px 12px var(--accent-bg-glow)",
+                transition: "all 0.2s ease"
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.opacity = 0.9}
+              onMouseLeave={(e) => e.currentTarget.style.opacity = 1}
             >
-              <Eye size={18} />
-              View Full Itinerary
+              <Sparkles size={14} />
+              Plan My Trip
             </button>
           </div>
-
-          {/* Hero Image */}
-          <div
-            style={{
-              backgroundImage: `url(${placeData.hero})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              minHeight: "280px",
-            }}
-          />
         </div>
 
-        {/* First Row Grid: Weather & Transportation */}
-        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 2fr", gap: "30px", flexWrap: "wrap" }}>
-          {/* Weather Card */}
-          <div
-            className="glass-card"
-            style={{
-              padding: "30px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-              textAlign: "left",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid var(--border-color)", paddingBottom: "12px" }}>
-              <CloudSun size={24} style={{ color: "var(--accent-color)" }} />
-              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0 }}>Weather Forecast</h2>
+        {/* 4 Stats Cards Grid Row */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px", width: "100%" }}>
+          {/* Card 1: Destination */}
+          <div className="glass-card" style={{ padding: "20px", display: "flex", alignItems: "center", gap: "16px", borderRadius: "16px", border: "1px solid var(--border-color-card)", textAlign: "left" }}>
+            <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "rgba(16, 185, 129, 0.08)", display: "flex", alignItems: "center", justifyBox: "center", justifyContent: "center", color: "#10b981", flexShrink: 0 }}>
+              <MapPin size={20} />
             </div>
-
-            {/* Daily Weather List with Scroll */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px", maxHeight: "300px", overflowY: "auto", paddingRight: "5px" }}>
-              {weatherForecast.length > 0 ? (
-                weatherForecast.map((w, idx) => (
-                  <div 
-                    key={idx}
-                    style={{ 
-                      display: "flex", 
-                      justifyContent: "space-between", 
-                      alignItems: "center", 
-                      padding: "12px 16px", 
-                      background: "var(--bg-primary)", 
-                      borderRadius: "12px", 
-                      border: "1px solid var(--border-color)"
-                    }}
-                  >
-                    <div style={{ display: "flex", flexDirection: "column" }}>
-                      <span style={{ fontSize: "14px", fontWeight: "700" }}>{w.dayName}</span>
-                      <span style={{ fontSize: "11px", color: "var(--text-secondary)" }}>{w.formattedDate}</span>
-                    </div>
-
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <span style={{ fontSize: "22px" }}>{getWeatherEmoji(w.conditionGroup)}</span>
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-                        <span style={{ fontSize: "16px", fontWeight: "800" }}>{w.temp}</span>
-                        <span style={{ fontSize: "11px", color: "var(--text-secondary)" }}>{w.cond}</span>
-                      </div>
-                    </div>
-
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: "11px", color: "var(--text-muted)", gap: "2px" }}>
-                      <span>💧 Hum: {w.humidity}</span>
-                      <span>💨 Wind: {w.wind}</span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p style={{ color: "var(--text-secondary)", fontSize: "14px" }}>No weather forecast available.</p>
-              )}
+            <div>
+              <span style={{ fontSize: "9px", color: "var(--text-muted)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>Destination</span>
+              <h3 style={{ fontSize: "15px", fontWeight: "900", margin: "2px 0", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "160px" }}>{to.split(",")[0]}</h3>
+              <span style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: "500" }}>{days} Days • {travellers.split(" ")[0]} Travellers</span>
             </div>
           </div>
 
-          {/* Transportation Card */}
-          <div
-            className="glass-card"
-            style={{
-              padding: "30px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-              textAlign: "left",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid var(--border-color)", paddingBottom: "12px" }}>
-              <TrendingUp size={24} style={{ color: "var(--accent-color)" }} />
-              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0 }}>Transport Recommendations</h2>
+          {/* Card 2: Total Budget */}
+          <div className="glass-card" style={{ padding: "20px", display: "flex", alignItems: "center", gap: "16px", borderRadius: "16px", border: "1px solid var(--border-color-card)", textAlign: "left" }}>
+            <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "rgba(139, 92, 246, 0.08)", display: "flex", alignItems: "center", justifyBox: "center", justifyContent: "center", color: "#8b5cf6", flexShrink: 0 }}>
+              <Wallet size={20} />
             </div>
+            <div>
+              <span style={{ fontSize: "9px", color: "var(--text-muted)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>Total Budget</span>
+              <h3 style={{ fontSize: "15px", fontWeight: "900", margin: "2px 0", color: "var(--text-primary)" }}>₹{totalCost.toLocaleString("en-IN")}</h3>
+              <span style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: "500" }}>Estimated Cost</span>
+            </div>
+          </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
-              {(geminiData.transportation || geminiData.transport || []).map((t, idx) => {
-                const IconComponent = getTransportIcon(t.mode);
-                return (
-                  <div
-                    key={idx}
-                    style={{
-                      background: "var(--bg-primary)",
-                      padding: "16px",
-                      borderRadius: "16px",
-                      border: "1px solid var(--border-color)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div
-                        style={{
-                          width: "36px",
-                          height: "36px",
-                          borderRadius: "50%",
-                          background: "var(--accent-bg-glow)",
-                          display: "flex",
-                          justifyContent: "center",
-                          alignItems: "center",
-                          color: "var(--accent-color)",
-                        }}
-                      >
-                        <IconComponent size={18} />
-                      </div>
-                      <span style={{ fontSize: "11px", padding: "3px 8px", borderRadius: "10px", background: "var(--bg-button)", color: "var(--accent-color)", fontWeight: "700" }}>
-                        {t.speed || "Recommended"}
-                      </span>
-                    </div>
+          {/* Card 3: Trip Status */}
+          <div className="glass-card" style={{ padding: "20px", display: "flex", alignItems: "center", gap: "16px", borderRadius: "16px", border: "1px solid var(--border-color-card)", textAlign: "left" }}>
+            <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "rgba(59, 130, 246, 0.08)", display: "flex", alignItems: "center", justifyBox: "center", justifyContent: "center", color: "#3b82f6", flexShrink: 0 }}>
+              <CheckCircle size={20} />
+            </div>
+            <div>
+              <span style={{ fontSize: "9px", color: "var(--text-muted)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>Trip Status</span>
+              <h3 style={{ fontSize: "15px", fontWeight: "900", margin: "2px 0", color: "#3b82f6" }}>Within Budget</h3>
+              <span style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: "500" }}>You're all set to go! ✈️</span>
+            </div>
+          </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <strong style={{ fontSize: "16px" }}>{t.mode}</strong>
-                      <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Duration: {t.time || t.duration || "Flexible"}</span>
-                    </div>
-
-                    <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: "8px", marginTop: "2px", fontWeight: "800", fontSize: "16px", color: "var(--accent-color)" }}>
-                      Est: {t.cost || t.price || "N/A"}
-                    </div>
-                  </div>
-                );
-              })}
+          {/* Card 4: Best Time to Visit */}
+          <div className="glass-card" style={{ padding: "20px", display: "flex", alignItems: "center", gap: "16px", borderRadius: "16px", border: "1px solid var(--border-color-card)", textAlign: "left" }}>
+            <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "rgba(245, 158, 11, 0.08)", display: "flex", alignItems: "center", justifyBox: "center", justifyContent: "center", color: "#f59e0b", flexShrink: 0 }}>
+              <Sun size={20} />
+            </div>
+            <div>
+              <span style={{ fontSize: "9px", color: "var(--text-muted)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>Best Time to Visit</span>
+              <h3 style={{ fontSize: "15px", fontWeight: "900", margin: "2px 0", color: "#f59e0b" }}>{season.time}</h3>
+              <span style={{ fontSize: "11px", color: "var(--text-secondary)", fontWeight: "500", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "150px", display: "block" }}>{season.desc}</span>
             </div>
           </div>
         </div>
 
-        {/* Second Row Grid: Attractions & Hidden Gems */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "30px", flexWrap: "wrap" }}>
-          {/* Attractions Column */}
-          <div
-            className="glass-card"
-            style={{
-              padding: "30px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-              textAlign: "left",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid var(--border-color)", paddingBottom: "12px" }}>
-              <MapPin size={24} style={{ color: "var(--accent-color)" }} />
-              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0 }}>Top Attractions</h2>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {(geminiData.attractions || []).map((spot, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    gap: "16px",
-                    background: "var(--bg-primary)",
-                    padding: "16px",
-                    borderRadius: "16px",
-                    border: "1px solid var(--border-color)",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "40px",
-                      height: "40px",
-                      borderRadius: "12px",
-                      background: "var(--accent-gradient)",
-                      color: "white",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontWeight: "900",
-                      flexShrink: 0,
-                    }}
-                  >
-                    0{idx + 1}
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                    <strong style={{ fontSize: "16px" }}>{spot.name}</strong>
-                    <span style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: "1.5" }}>{spot.desc || spot.description}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Hidden Gems Column */}
-          <div
-            className="glass-card"
-            style={{
-              padding: "30px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-              textAlign: "left",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid var(--border-color)", paddingBottom: "12px" }}>
-              <Flame size={24} style={{ color: "var(--accent-color)" }} />
-              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0 }}>Hidden Gems</h2>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {(geminiData.gems || geminiData.hiddenGems || []).map((gem, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    gap: "16px",
-                    background: "var(--bg-primary)",
-                    padding: "16px",
-                    borderRadius: "16px",
-                    border: "1px solid var(--border-color)",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "40px",
-                      height: "40px",
-                      borderRadius: "12px",
-                      background: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
-                      color: "white",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontWeight: "900",
-                      flexShrink: 0,
-                    }}
-                  >
-                    ✦
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                    <strong style={{ fontSize: "16px" }}>{gem.name}</strong>
-                    <span style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: "1.5" }}>{gem.desc || gem.description}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+        {/* Row 1 Grid: Weather & Budget side by side */}
+        <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: "24px", width: "100%", alignItems: "stretch" }}>
+          <WeatherCard weatherForecast={weatherForecast} />
+          <BudgetChartCard breakdown={breakdown} budget={budget} />
         </div>
 
-        {/* Third Row Grid: Local Food & Budget Breakdown Chart */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: "30px", flexWrap: "wrap" }}>
-          {/* Local Food Card */}
-          <div
-            className="glass-card"
-            style={{
-              padding: "30px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-              textAlign: "left",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid var(--border-color)", paddingBottom: "12px" }}>
-              <Utensils size={24} style={{ color: "var(--accent-color)" }} />
-              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0 }}>Local Food Recommendations</h2>
-            </div>
+        {/* Row 2 Grid: Sights, Gems & Local Food side by side in a 3-column row */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "24px", width: "100%" }}>
+          <AttractionsCard cities={cities} />
+          <HiddenGemsCard cities={cities} />
+          <LocalFoodCard cities={cities} />
+        </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {(geminiData.foods || geminiData.foodRecommendations || []).map((food, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    background: "var(--bg-primary)",
-                    padding: "16px",
-                    borderRadius: "16px",
-                    border: "1px solid var(--border-color)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "4px",
-                  }}
-                >
-                  <strong style={{ fontSize: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span>🍜</span>
-                    {food.name}
-                  </strong>
-                  <span style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: "1.5" }}>{food.desc || food.description}</span>
-                </div>
-              ))}
+        {/* Travel Tip Banner & Action */}
+        <div
+          className="glass-panel"
+          style={{
+            padding: "20px 24px",
+            borderRadius: "18px",
+            border: "1px solid rgba(245, 158, 11, 0.15)",
+            background: "rgba(245, 158, 11, 0.06)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "16px",
+            textAlign: "left"
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1, minWidth: "250px" }}>
+            <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "rgba(245, 158, 11, 0.12)", display: "flex", alignItems: "center", justifyBox: "center", justifyContent: "center", color: "#f59e0b", flexShrink: 0 }}>
+              <Lightbulb size={18} />
+            </div>
+            <div>
+              <strong style={{ fontSize: "12px", color: "#d97706", display: "block", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                Travel Tip
+              </strong>
+              <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "2px 0 0 0", lineHeight: "1.4" }}>
+                {primaryTipText}
+              </p>
             </div>
           </div>
 
-          {/* Budget Breakdown Chart Card */}
-          <div
-            className="glass-card"
+          <button
+            onClick={() => navigate("/results")}
             style={{
-              padding: "30px",
+              background: "rgba(129, 140, 248, 0.1)",
+              border: "1px solid var(--border-color)",
+              color: "var(--accent-color)",
+              fontSize: "13px",
+              fontWeight: "700",
+              padding: "10px 18px",
+              borderRadius: "10px",
+              cursor: "pointer",
               display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-              textAlign: "left",
+              alignItems: "center",
+              gap: "6px",
+              transition: "all 0.2s ease"
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "var(--accent-color)";
+              e.currentTarget.style.color = "white";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "rgba(129, 140, 248, 0.1)";
+              e.currentTarget.style.color = "var(--accent-color)";
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid var(--border-color)", paddingBottom: "12px" }}>
-              <ChartIcon size={24} style={{ color: "var(--accent-color)" }} />
-              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0 }}>Budget Analysis ({budget})</h2>
-            </div>
-
-            <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)" }}>
-              Here is the calculated spending split. Estimate total trip cost: <strong>{totalCost.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })}</strong>.
-            </p>
-
-            <div style={{ display: "flex", alignItems: "center", height: "240px", width: "100%", justifyContent: "center" }}>
-              <ResponsiveContainer width="95%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={budgetData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {budgetData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    formatter={(value) => `₹${value.toLocaleString('en-IN')}`} 
-                    contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "10px", color: "var(--text-primary)" }}
-                  />
-                  <Legend layout="horizontal" verticalAlign="bottom" align="center" iconType="circle" wrapperStyle={{ fontSize: "12px", color: "var(--text-primary)" }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+            Explore More Tips
+            <ArrowRight size={14} />
+          </button>
         </div>
       </div>
     </div>
