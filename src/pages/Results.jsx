@@ -1,12 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-<<<<<<< HEAD
 import { ArrowLeft, Calendar, Compass, Shield, Smile,Wallet, Sparkles, MapPin, Star, Bed, AlertTriangle } from "lucide-react";
 import Header from "../components/Header";
-=======
-import { ArrowLeft, Calendar, Compass, Shield, Smile, Sparkles, MapPin, Star, Bed, AlertTriangle } from "lucide-react";
-import Sidebar from "../components/Sidebar";
->>>>>>> f9ca5d44931c6d32db95a81b5e3d0338513cb48b
 import { useTrip } from "../context/TripContext";
 
 function Results() {

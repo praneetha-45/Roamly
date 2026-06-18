@@ -5,6 +5,9 @@ import Sidebar from "../components/Sidebar";
 import { useTrip } from "../context/TripContext";
 import axios from "axios";
 import destinations from "../data/places";
+import Header from "../components/Header";
+import TripForm from "../components/create-trip/TripForm";
+import { Sparkles } from "lucide-react";
 
 import LoadingScreen from "../components/create-trip/LoadingScreen";
 import TravelTipBubble from "../components/create-trip/TravelTipBubble";
@@ -51,7 +54,7 @@ function CreateTrip() {
   }, [to]);
 
   // Rotates the image index every 10 seconds (each image stays for 10 seconds)
-  useEffect(() => {
+  /*useEffect(() => {
     if (activeImages.length <= 1) return;
 
     const interval = setInterval(() => {
@@ -59,7 +62,7 @@ function CreateTrip() {
     }, 10000);
 
     return () => clearInterval(interval);
-  }, [activeImages.length]);
+  }, [activeImages.length]);  */
 
   const handleGenerateTrip = async (e) => {
     e.preventDefault();
@@ -435,13 +438,13 @@ function CreateTrip() {
               <Sparkles size={18} />
               Generate Trip Plan
             </button>
-          </form>
+          </TripForm>
         </div>
 
         <AICapabilities />
       </div>
       </div>
-    </div>
+  
   );
 }
 
