@@ -1,11 +1,18 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
-import { PlaneTakeoff, MapPin, Users, Calendar, Wallet, Search, Sparkles, Compass, Car, Luggage } from "lucide-react";
 import Header from "../components/Header";
 import { useTrip } from "../context/TripContext";
 import { generateItinerary } from "../services/geminiService";
 import { fetchWeatherForecast } from "../services/weatherService";
+import destinations from "../data/places";
+
+// Import refactored modular subcomponents
+import LoadingScreen from "../components/create-trip/LoadingScreen";
+import TravelTipBubble from "../components/create-trip/TravelTipBubble";
+import DestinationPreview from "../components/create-trip/DestinationPreview";
+import TripForm from "../components/create-trip/TripForm";
+import AICapabilities from "../components/create-trip/AICapabilities";
 
 function CreateTrip() {
   const navigate = useNavigate();
@@ -26,25 +33,24 @@ function CreateTrip() {
 
   const [isLoading, setIsLoading] = useState(false);
 
-  const travellerOptions = ["1 Traveller", "2 Travellers", "3-4 Travellers (Family)", "5+ Travellers (Group)"];
-  const budgetOptions = ["Economy (₹)", "Mid-Range (₹₹)", "Luxury (₹₹₹)"];
-  
-  const travelStyleOptions = [
-    { value: "", label: "No Preference" },
-    { value: "Adventure", label: "🚵 Adventure" },
-    { value: "Relaxation", label: "😌 Relaxation" },
-    { value: "Cultural", label: "🏛️ Cultural & Historical" },
-    { value: "Nature", label: "🍃 Nature & Wildlife" },
-    { value: "Wellness", label: "🧘 Spa & Wellness" }
-  ];
+  // Dynamic preview image
+  const [previewImage, setPreviewImage] = useState("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
 
-  const transportOptions = [
-    { value: "", label: "No Preference" },
-    { value: "Flight", label: "✈️ Flight" },
-    { value: "Train", label: "🚆 Train" },
-    { value: "Bus", label: "🚌 Bus" },
-    { value: "Taxi/Car", label: "🚗 Taxi / Car" }
-  ];
+  // Dynamic preview image effect based on typed destination
+  useEffect(() => {
+    if (!to) {
+      setPreviewImage("https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80");
+      return;
+    }
+    const cleanTo = to.toLowerCase().split(",")[0].trim();
+    const matched = destinations.find(d => d.name.toLowerCase().includes(cleanTo));
+    if (matched) {
+      setPreviewImage(matched.hero);
+    } else {
+      // Fallback dynamic landscape cover
+      setPreviewImage("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80");
+    }
+  }, [to]);
 
   const handleGenerateTrip = async (e) => {
     e.preventDefault();
@@ -81,13 +87,11 @@ function CreateTrip() {
       days: daysStr,
       travelStyle,
       transportPreference,
-      preferences // preferences saved from the preferences questionnaire
+      preferences
     };
 
     try {
-      // Fetch Gemini Itinerary
       const itineraryPromise = generateItinerary(tripInputs);
-      // Fetch Weather Forecast
       const weatherPromise = fetchWeatherForecast(to, startDate, endDate);
 
       const [itineraryResult, weatherResult] = await Promise.all([itineraryPromise, weatherPromise]);
@@ -100,7 +104,6 @@ function CreateTrip() {
         dateCreated: new Date().toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' })
       };
 
-      // Store in context
       saveTripInputs(tripInputs);
       saveActiveItinerary({ itinerary: itineraryResult, weather: weatherResult });
       addTripToHistory(fullTripData);
@@ -116,81 +119,7 @@ function CreateTrip() {
   };
 
   if (isLoading) {
-    return (
-      <div 
-        style={{ 
-          minHeight: "100vh", 
-          display: "flex", 
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          position: "relative"
-        }}
-      >
-        <Header />
-        
-        <div 
-          className="glass-panel" 
-          style={{ 
-            padding: "50px 40px", 
-            display: "flex", 
-            flexDirection: "column", 
-            alignItems: "center", 
-            gap: "24px",
-            maxWidth: "550px",
-            width: "90%",
-            textAlign: "center",
-            boxShadow: "var(--shadow-lg)",
-            border: "1px solid var(--border-color)",
-            marginTop: "40px"
-          }}
-        >
-          {/* Animated Spinner container */}
-          <div style={{ position: "relative", width: "80px", height: "80px" }}>
-            <Compass 
-              className="icon" 
-              style={{ 
-                animation: "spin 3s linear infinite", 
-                width: "80px", 
-                height: "80px", 
-                color: "var(--accent-color)" 
-              }} 
-            />
-            <Sparkles 
-              style={{
-                position: "absolute",
-                top: "10px",
-                right: "10px",
-                animation: "pulse 1.5s infinite",
-                color: "#f59e0b"
-              }}
-              size={20}
-            />
-          </div>
-          
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <h3 style={{ fontSize: "24px", fontWeight: "800", margin: 0 }}>
-              Creating your personalized AI itinerary...
-            </h3>
-            <p style={{ margin: 0, fontSize: "15px", color: "var(--text-secondary)", lineHeight: "1.6" }}>
-              Analyzing your preferences and checking climate patterns for {to || "your destination"} to curate the ultimate day-wise travel planner.
-            </p>
-          </div>
-        </div>
-
-        <style>{`
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-          @keyframes pulse {
-            0% { transform: scale(1); opacity: 0.8; }
-            50% { transform: scale(1.2); opacity: 1; }
-            100% { transform: scale(1); opacity: 0.8; }
-          }
-        `}</style>
-      </div>
-    );
+    return <LoadingScreen to={to} />;
   }
 
   return (
@@ -200,13 +129,66 @@ function CreateTrip() {
         display: "flex",
         flexDirection: "column",
         width: "100%",
-        paddingBottom: "60px"
+        position: "relative",
+        overflowX: "hidden",
+        // Beautiful Yosemite Valley scenery photo background
+        backgroundImage: `linear-gradient(to bottom, rgba(11, 15, 25, 0.5), rgba(11, 15, 25, 0.75)), url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80")`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+        paddingBottom: "80px"
       }}
     >
+      {/* Dynamic Keyframes Injection */}
+      <style>{`
+        @keyframes float {
+          0% { transform: translateY(0px); }
+          50% { transform: translateY(-8px); }
+          100% { transform: translateY(0px); }
+        }
+        @keyframes subtleZoom {
+          0% { transform: scale(1.0); }
+          100% { transform: scale(1.05); }
+        }
+        @keyframes borderGlow {
+          0% { border-color: var(--border-color); }
+          50% { border-color: var(--accent-color); }
+          100% { border-color: var(--border-color); }
+        }
+        .advice-bubble {
+          animation: float 4s ease-in-out infinite;
+        }
+        .visual-preview-img {
+          transition: background-image 0.6s ease-in-out;
+        }
+        @media (max-width: 900px) {
+          .planner-card-split {
+            grid-template-columns: 1fr !important;
+          }
+          .visual-preview-panel {
+            height: 180px !important;
+            border-right: none !important;
+            border-bottom: 1px solid var(--border-color) !important;
+          }
+          .floating-advice-container {
+            position: relative !important;
+            top: auto !important;
+            right: auto !important;
+            width: 100% !important;
+            max-width: 600px !important;
+            margin: 20px auto 0 !important;
+            float: none !important;
+          }
+        }
+      `}</style>
+
       {/* Header */}
       <Header />
 
-      {/* Main Container */}
+      {/* Floating AI Advice Assistant Bubble (positioned top-right) */}
+      <TravelTipBubble />
+
+      {/* Main Workspace Layout */}
       <div
         style={{
           flex: 1,
@@ -214,344 +196,87 @@ function CreateTrip() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          padding: "40px 20px",
+          padding: "30px 20px",
           position: "relative",
           zIndex: 5,
+          maxWidth: "1100px",
+          margin: "0 auto",
+          width: "100%",
+          boxSizing: "border-box"
         }}
       >
-        {/* Intro */}
-        <div style={{ textAlign: "center", marginBottom: "40px", maxWidth: "800px" }}>
+        {/* Shortened Dynamic Heading Intro */}
+        <div style={{ textAlign: "center", marginBottom: "30px", color: "white" }}>
           <h2
             style={{
-              fontSize: "46px",
+              fontSize: "44px",
               fontWeight: "900",
-              marginBottom: "15px",
+              marginBottom: "10px",
               letterSpacing: "-1px",
-              lineHeight: "1.1"
+              lineHeight: "1.1",
+              color: "#ffffff",
+              textShadow: "0 4px 15px rgba(0,0,0,0.4)"
             }}
           >
             Smart Trips. Smarter Plans.
           </h2>
           <p
             style={{
-              color: "var(--text-secondary)",
-              fontSize: "18px",
-              lineHeight: "1.5",
-              margin: 0
+              color: "rgba(255, 255, 255, 0.85)",
+              fontSize: "16px",
+              lineHeight: "1.4",
+              margin: 0,
+              textShadow: "0 2px 8px rgba(0,0,0,0.4)"
             }}
           >
-            Plan your perfect trip with AI-powered insights, local tips, weather forecasts and budget planning.
+            Plan your perfect trip with AI-powered insights, weather forecasts and local tips.
           </p>
         </div>
 
-        {/* MakeMyTrip Style Glass Panel Form */}
-        <form
-          onSubmit={handleGenerateTrip}
-          className="glass-panel"
+        {/* Airbnb-style centered split glassmorphism card */}
+        <div
+          className="glass-panel planner-card-split"
           style={{
             width: "100%",
-            maxWidth: "1150px",
-            padding: "35px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "30px",
-            boxShadow: "var(--shadow-lg)",
-            border: "1px solid var(--border-color)",
+            borderRadius: "24px",
+            overflow: "hidden",
+            boxShadow: "0 20px 50px rgba(0,0,0,0.4)",
+            border: "1px solid rgba(255, 255, 255, 0.15)",
+            background: "rgba(255, 255, 255, 0.05)",
+            backdropFilter: "blur(25px)",
+            WebkitBackdropFilter: "blur(25px)",
+            display: "grid",
+            gridTemplateColumns: "4fr 6fr",
+            minHeight: "480px"
           }}
         >
-          {/* Section: Required Fields */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <span style={{ fontSize: "13px", fontWeight: "700", textTransform: "uppercase", color: "var(--accent-color)", letterSpacing: "1px", textAlign: "left" }}>
-              Trip Requirements
-            </span>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: "1px",
-                background: "var(--border-color)",
-                borderRadius: "16px",
-                overflow: "hidden",
-                border: "1px solid var(--border-color)",
-              }}
-            >
-              {/* ORIGIN Field */}
-              <div style={{ background: "var(--bg-card)", padding: "18px", display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <PlaneTakeoff size={14} style={{ color: "var(--accent-color)" }} />
-                  Origin
-                </div>
-                <input
-                  type="text"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  placeholder="Starting Point (e.g. Hyderabad)"
-                  required
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "16px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    width: "100%",
-                    borderBottom: "1px dashed var(--border-color)",
-                    padding: "4px 0",
-                  }}
-                />
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Where do you start?</span>
-              </div>
+          {/* LEFT: Dynamic Destination Preview Column */}
+          <DestinationPreview previewImage={previewImage} />
 
-              {/* DESTINATION Field */}
-              <div style={{ background: "var(--bg-card)", padding: "18px", display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <MapPin size={14} style={{ color: "var(--accent-color)" }} />
-                  Destination
-                </div>
-                <input
-                  type="text"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  placeholder="Where to? (e.g. Bali)"
-                  required
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "16px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    width: "100%",
-                    borderBottom: "1px dashed var(--border-color)",
-                    padding: "4px 0",
-                  }}
-                />
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Any country or city</span>
-              </div>
+          {/* RIGHT: Compact Inputs Panel Column */}
+          <TripForm
+            from={from}
+            setFrom={setFrom}
+            to={to}
+            setTo={setTo}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+            travellers={travellers}
+            setTravellers={setTravellers}
+            budget={budget}
+            setBudget={setBudget}
+            travelStyle={travelStyle}
+            setTravelStyle={setTravelStyle}
+            transportPreference={transportPreference}
+            setTransportPreference={setTransportPreference}
+            onSubmit={handleGenerateTrip}
+          />
+        </div>
 
-              {/* TRAVELLERS Field */}
-              <div style={{ background: "var(--bg-card)", padding: "18px", display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <Users size={14} style={{ color: "var(--accent-color)" }} />
-                  Travellers
-                </div>
-                <select
-                  value={travellers}
-                  onChange={(e) => setTravellers(e.target.value)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "16px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    cursor: "pointer",
-                    width: "100%",
-                    padding: "4px 0",
-                  }}
-                >
-                  {travellerOptions.map((opt) => (
-                    <option key={opt} value={opt} style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Number of members</span>
-              </div>
-
-              {/* START DATE Field */}
-              <div style={{ background: "var(--bg-card)", padding: "18px", display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <Calendar size={14} style={{ color: "var(--accent-color)" }} />
-                  Start Date
-                </div>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  required
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "15px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    width: "100%",
-                    cursor: "pointer",
-                  }}
-                />
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Departure date</span>
-              </div>
-
-              {/* END DATE Field */}
-              <div style={{ background: "var(--bg-card)", padding: "18px", display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <Calendar size={14} style={{ color: "var(--accent-color)" }} />
-                  End Date
-                </div>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  required
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "15px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    width: "100%",
-                    cursor: "pointer",
-                  }}
-                />
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Return date</span>
-              </div>
-
-              {/* BUDGET Field */}
-              <div style={{ background: "var(--bg-card)", padding: "18px", display: "flex", flexDirection: "column", gap: "6px", textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <Wallet size={14} style={{ color: "var(--accent-color)" }} />
-                  Budget
-                </div>
-                <select
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "16px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    cursor: "pointer",
-                    width: "100%",
-                    padding: "4px 0",
-                  }}
-                >
-                  {budgetOptions.map((opt) => (
-                    <option key={opt} value={opt} style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Spending level</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Section: Optional Fields */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <span style={{ fontSize: "13px", fontWeight: "700", textTransform: "uppercase", color: "var(--text-muted)", letterSpacing: "1px", textAlign: "left" }}>
-              Optional Preferences
-            </span>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "20px",
-              }}
-            >
-              {/* Travel Style Select */}
-              <div 
-                className="glass-card" 
-                style={{ 
-                  padding: "18px 24px", 
-                  display: "flex", 
-                  flexDirection: "column", 
-                  gap: "6px", 
-                  textAlign: "left",
-                  borderRadius: "16px",
-                  border: "1px solid var(--border-color)"
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <Luggage size={14} style={{ color: "var(--accent-color)" }} />
-                  Travel Style
-                </div>
-                <select
-                  value={travelStyle}
-                  onChange={(e) => setTravelStyle(e.target.value)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "15px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    cursor: "pointer",
-                    width: "100%",
-                    padding: "4px 0"
-                  }}
-                >
-                  {travelStyleOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value} style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Transport Preference Select */}
-              <div 
-                className="glass-card" 
-                style={{ 
-                  padding: "18px 24px", 
-                  display: "flex", 
-                  flexDirection: "column", 
-                  gap: "6px", 
-                  textAlign: "left",
-                  borderRadius: "16px",
-                  border: "1px solid var(--border-color)"
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>
-                  <Car size={14} style={{ color: "var(--accent-color)" }} />
-                  Transport Preference
-                </div>
-                <select
-                  value={transportPreference}
-                  onChange={(e) => setTransportPreference(e.target.value)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "15px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
-                    outline: "none",
-                    cursor: "pointer",
-                    width: "100%",
-                    padding: "4px 0"
-                  }}
-                >
-                  {transportOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value} style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Search Button Container */}
-          <div style={{ display: "flex", justifyContent: "center", marginTop: "10px" }}>
-            <button
-              type="submit"
-              className="glass-btn"
-              style={{
-                padding: "16px 50px",
-                fontSize: "18px",
-                borderRadius: "30px",
-                boxShadow: "0 8px 25px var(--accent-bg-glow)",
-              }}
-            >
-              <Sparkles size={20} />
-              Generate AI Trip
-            </button>
-          </div>
-        </form>
+        {/* Feature Highlights Grid Section */}
+        <AICapabilities />
       </div>
     </div>
   );
