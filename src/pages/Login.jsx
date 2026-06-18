@@ -1,230 +1,254 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
+import { Mail, Lock, LogIn, Sparkles } from "lucide-react";
+import Header from "../components/Header";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
+  
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+
+  // Load remembered email on mount
+  useEffect(() => {
+    const savedEmail = localStorage.getItem("roamly_remembered_email");
+    if (savedEmail) {
+      setEmail(savedEmail);
+      setRememberMe(true);
+    }
+  }, []);
 
   const handleLogin = (e) => {
     e.preventDefault();
-    navigate("/preferences");
+    
+    if (!email || !password) {
+      toast.error("Please fill in all fields.");
+      return;
+    }
+
+    const res = login(email, password, rememberMe);
+
+    if (!res.success) {
+      if (res.error === "not_found") {
+        toast.error("User does not exist. Please create an account.", {
+          duration: 2000
+        });
+        setTimeout(() => {
+          navigate("/signup");
+        }, 2000);
+      } else if (res.error === "wrong_password") {
+        toast.error("Incorrect password! Please try again.");
+      }
+      return;
+    }
+
+    toast.success("Welcome back to Roamly!");
+    setTimeout(() => {
+      navigate("/preferences");
+    }, 1000);
   };
 
   return (
     <div
       style={{
         minHeight: "100vh",
-        background: "#f8fafc",
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
       }}
     >
-      {/* Navbar */}
-      <nav
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "18px 50px",
-          background: "#ffffff",
-          borderBottom: "1px solid #e5e7eb",
-          position: "sticky",
-          top: 0,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-          }}
-        >
-          <div
-            style={{
-              width: "45px",
-              height: "45px",
-              borderRadius: "50%",
-              background: "#2563eb",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              color: "#fff",
-              fontSize: "20px",
-            }}
-          >
-            📍
-          </div>
+      {/* Header with Navigation and Theme Toggler */}
+      <Header />
 
-          <h1
-            style={{
-              margin: 0,
-              color: "#2563eb",
-              fontSize: "32px",
-              fontWeight: "700",
-            }}
-          >
-            Roamly
-          </h1>
-        </div>
-
-        <button
-          onClick={() => navigate("/signup")}
-          style={{
-            padding: "10px 22px",
-            background: "#2563eb",
-            color: "#fff",
-            border: "none",
-            borderRadius: "10px",
-            cursor: "pointer",
-            fontWeight: "600",
-          }}
-        >
-          Sign Up
-        </button>
-      </nav>
-
-      {/* Login Section */}
+      {/* Main Container */}
       <div
         style={{
+          flex: 1,
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
-          height: "calc(100vh - 90px)",
+          padding: "40px 20px",
         }}
       >
+        {/* Glassmorphic Login Card */}
         <div
+          className="glass-panel"
           style={{
-            width: "420px",
-            background: "#ffffff",
-            padding: "40px",
-            borderRadius: "20px",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.08)",
+            width: "100%",
+            maxWidth: "440px",
+            padding: "45px 35px",
+            textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            gap: "24px",
+            boxShadow: "var(--shadow-lg)",
+            border: "1px solid var(--border-color)",
           }}
         >
-          <h2
-            style={{
-              textAlign: "center",
-              marginBottom: "10px",
-              color: "#111827",
-            }}
-          >
-            Welcome Back
-          </h2>
+          {/* Top Icon / Header */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
+            <div
+              style={{
+                width: "60px",
+                height: "60px",
+                borderRadius: "50%",
+                background: "var(--accent-bg-glow)",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                border: "1px solid var(--accent-color)",
+                color: "var(--accent-color)",
+                marginBottom: "8px",
+              }}
+            >
+              <Sparkles size={28} />
+            </div>
 
-          <p
-            style={{
-              textAlign: "center",
-              color: "#6b7280",
-              marginBottom: "30px",
-            }}
-          >
-            Login to continue
-          </p>
+            <h2 style={{ fontSize: "28px", fontWeight: "800", margin: 0 }}>
+              Welcome Back
+            </h2>
+            <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>
+              Login to continue planning your next escape
+            </p>
+          </div>
 
-          <form onSubmit={handleLogin}>
-            <div style={{ marginBottom: "18px" }}>
+          {/* Form */}
+          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            {/* Email Input */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
               <label
                 style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  color: "#374151",
-                  fontWeight: "500",
+                  fontSize: "14px",
+                  fontWeight: "600",
+                  color: "var(--text-primary)",
                 }}
               >
                 Email Address
               </label>
-
-              <input
-                type="email"
-                placeholder="Enter your email"
-                required
-                style={{
-                  width: "100%",
-                  padding: "14px",
-                  border: "1px solid #d1d5db",
-                  borderRadius: "10px",
-                  fontSize: "15px",
-                  outline: "none",
-                  boxSizing: "border-box",
-                }}
-              />
+              <div style={{ position: "relative", width: "100%" }}>
+                <Mail
+                  size={18}
+                  style={{
+                    position: "absolute",
+                    left: "14px",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    color: "var(--text-secondary)",
+                    pointerEvents: "none",
+                  }}
+                />
+                <input
+                  type="email"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="glass-input"
+                  style={{ paddingLeft: "45px" }}
+                  required
+                />
+              </div>
             </div>
 
-            <div style={{ marginBottom: "10px" }}>
+            {/* Password Input */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  width: "100%",
+                  alignItems: "center",
+                }}
+              >
+                <label
+                  style={{
+                    fontSize: "14px",
+                    fontWeight: "600",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  Password
+                </label>
+                <a
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    toast.info("Password recovery is currently disabled.");
+                  }}
+                  style={{ fontSize: "12px", fontWeight: "600" }}
+                >
+                  Forgot Password?
+                </a>
+              </div>
+              <div style={{ position: "relative", width: "100%" }}>
+                <Lock
+                  size={18}
+                  style={{
+                    position: "absolute",
+                    left: "14px",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    color: "var(--text-secondary)",
+                    pointerEvents: "none",
+                  }}
+                />
+                <input
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="glass-input"
+                  style={{ paddingLeft: "45px" }}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Remember Me Checkbox */}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", alignSelf: "flex-start" }}>
+              <input
+                type="checkbox"
+                id="rememberMe"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                style={{
+                  width: "16px",
+                  height: "16px",
+                  cursor: "pointer",
+                  accentColor: "var(--accent-color)"
+                }}
+              />
               <label
+                htmlFor="rememberMe"
                 style={{
-                  display: "block",
-                  marginBottom: "8px",
-                  color: "#374151",
-                  fontWeight: "500",
+                  fontSize: "13px",
+                  color: "var(--text-secondary)",
+                  cursor: "pointer",
+                  userSelect: "none"
                 }}
               >
-                Password
+                Remember Me
               </label>
-
-              <input
-                type="password"
-                placeholder="Enter your password"
-                required
-                style={{
-                  width: "100%",
-                  padding: "14px",
-                  border: "1px solid #d1d5db",
-                  borderRadius: "10px",
-                  fontSize: "15px",
-                  outline: "none",
-                  boxSizing: "border-box",
-                }}
-              />
             </div>
 
-            <div
-              style={{
-                textAlign: "right",
-                marginBottom: "25px",
-              }}
-            >
-              <a
-                href="#"
-                style={{
-                  textDecoration: "none",
-                  color: "#2563eb",
-                  fontSize: "14px",
-                }}
-              >
-                Forgot Password?
-              </a>
-            </div>
-
-            <button
-              type="submit"
-              style={{
-                width: "100%",
-                padding: "14px",
-                background: "#2563eb",
-                color: "#fff",
-                border: "none",
-                borderRadius: "10px",
-                cursor: "pointer",
-                fontSize: "16px",
-                fontWeight: "600",
-              }}
-            >
+            {/* Login Button */}
+            <button type="submit" className="glass-btn" style={{ marginTop: "10px", width: "100%" }}>
+              <LogIn size={18} />
               Login
             </button>
           </form>
 
-          <p
-            style={{
-              textAlign: "center",
-              marginTop: "25px",
-              color: "#6b7280",
-            }}
-          >
+          {/* Signup Link */}
+          <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>
             Don't have an account?{" "}
             <Link
               to="/signup"
               style={{
-                color: "#2563eb",
-                textDecoration: "none",
-                fontWeight: "600",
+                fontWeight: "700",
+                color: "var(--accent-color)",
               }}
             >
               Sign Up

@@ -1,278 +1,353 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
-
+import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import Header from "../components/Header";
+import destinations from "../data/places";
+import { useAuth } from "../context/AuthContext";
 
 function Landing() {
   const navigate = useNavigate();
-  const [darkMode, setDarkMode] = useState(true);
+  const { isAuthenticated } = useAuth();
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
 
-  const places = [
-    {
-      name: "Paris, France 🇫🇷",
-      image:
-        "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "Tokyo, Japan 🇯🇵",
-      image:
-        "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "Dubai, UAE 🇦🇪",
-      image:
-        "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "New York, USA 🇺🇸",
-      image:
-        "https://images.unsplash.com/photo-1499092346589-b9b6be3e94b2?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "Rome, Italy 🇮🇹",
-      image:
-        "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "London, UK 🇬🇧",
-      image:
-        "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "Bali, Indonesia 🇮🇩",
-      image:
-        "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "Maldives 🇲🇻",
-      image:
-        "https://images.unsplash.com/photo-1573843981267-be1999ff37cd?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "Santorini, Greece 🇬🇷",
-      image:
-        "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1600&q=80",
-    },
-    {
-      name: "Sydney, Australia 🇦🇺",
-      image:
-        "https://images.unsplash.com/photo-1523482580672-f109ba8cb9be?auto=format&fit=crop&w=1600&q=80",
-    },
-  ];
+  // Auto-play interval
+  useEffect(() => {
+    const timer = setInterval(() => {
+      handleNext();
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [currentIndex]);
+
+  const handleNext = () => {
+    if (isAnimating) return;
+    setIsAnimating(true);
+    setCurrentIndex((prev) => (prev === destinations.length - 1 ? 0 : prev + 1));
+    setTimeout(() => setIsAnimating(false), 500);
+  };
+
+  const handlePrev = () => {
+    if (isAnimating) return;
+    setIsAnimating(true);
+    setCurrentIndex((prev) => (prev === 0 ? destinations.length - 1 : prev - 1));
+    setTimeout(() => setIsAnimating(false), 500);
+  };
+
+  const currentDestination = destinations[currentIndex];
+
+  const handleStartPlanning = () => {
+    if (isAuthenticated) {
+      navigate("/preferences");
+    } else {
+      navigate("/login");
+    }
+  };
 
   return (
     <div
       style={{
+        position: "relative",
         minHeight: "100vh",
-        background: darkMode
-          ? "linear-gradient(135deg,#020617,#0f172a,#1e293b)"
-          : "linear-gradient(135deg,#f8fafc,#dbeafe,#f1f5f9)",
-      }}
-    >
-      {/* Navbar */}
-<nav
-  style={{
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: "12px 40px",
-    background: darkMode
-      ? "rgba(15,23,42,0.85)"
-      : "rgba(255,255,255,0.75)",
-    backdropFilter: "blur(15px)",
-    WebkitBackdropFilter: "blur(15px)",
-    position: "sticky",
-    top: 0,
-    zIndex: 1000,
-    borderBottom: darkMode
-      ? "1px solid rgba(255,255,255,0.1)"
-      : "1px solid rgba(0,0,0,0.05)",
-  }}
->
-  {/* Professional Logo */}
-  <div
-    style={{
-      display: "flex",
-      alignItems: "center",
-      gap: "15px",
-    }}
-  >
-    <div
-      style={{
-        width: "80px",
-        height: "80px",
-        borderRadius: "50%",
-        background:
-          "linear-gradient(135deg,#2563eb,#3b82f6,#60a5fa)",
+        width: "100%",
         display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        fontSize: "38px",
-        boxShadow: "0 8px 25px rgba(37,99,235,0.4)",
+        flexDirection: "column",
+        overflow: "hidden",
       }}
     >
-      📍
-    </div>
-
-    <div>
-      <h1
-        style={{
-          margin: 0,
-          fontSize: "42px",
-          fontWeight: "800",
-          color: darkMode ? "#ffffff" : "#111827",
-          lineHeight: 1,
-          letterSpacing: "-1px",
-        }}
-      >
-        Roamly
-      </h1>
-
-      <p
-        style={{
-          margin: 0,
-          fontSize: "13px",
-          color: darkMode ? "#94a3b8" : "#64748b",
-          letterSpacing: "2px",
-          fontWeight: "600",
-        }}
-      >
-        AI TRAVEL PLANNER
-      </p>
-    </div>
-  </div>
-
-  {/* Buttons */}
-  <div
-    style={{
-      display: "flex",
-      gap: "12px",
-      alignItems: "center",
-    }}
-  >
-    <button
-      onClick={() => setDarkMode(!darkMode)}
-      style={{
-        padding: "12px 18px",
-        borderRadius: "12px",
-        border: "none",
-        cursor: "pointer",
-        fontWeight: "bold",
-        background: darkMode ? "#334155" : "#e2e8f0",
-        color: darkMode ? "white" : "#111827",
-      }}
-    >
-      {darkMode ? "☀ Light" : "🌙 Dark"}
-    </button>
-
-    <button
-      onClick={() => navigate("/login")}
-      style={{
-        padding: "12px 24px",
-        borderRadius: "12px",
-        border: "1px solid #2563eb",
-        background: "white",
-        color: "#2563eb",
-        cursor: "pointer",
-        fontWeight: "bold",
-      }}
-    >
-      Login
-    </button>
-
-    <button
-      onClick={() => navigate("/signup")}
-      style={{
-        padding: "12px 24px",
-        borderRadius: "12px",
-        border: "none",
-        background: "#2563eb",
-        color: "white",
-        cursor: "pointer",
-        fontWeight: "bold",
-      }}
-    >
-      Sign Up
-    </button>
-  </div>
-</nav>
-
-      {/* Destination Cards */}
-      <div
-        style={{
-          width: "90%",
-          margin: "auto",
-          paddingTop: "40px",
-          paddingBottom: "80px",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(420px,1fr))",
-          gap: "35px",
-        }}
-      >
-        {places.map((place, index) => (
+      {/* Background Images with Crossfade */}
+      <div style={{ position: "absolute", inset: 0, zIndex: -1 }}>
+        {destinations.map((dest, idx) => (
           <div
-            key={index}
-            onClick={() => navigate("/login")}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform =
-                "translateY(-10px) scale(1.02)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform =
-                "translateY(0px) scale(1)";
-            }}
+            key={dest.name}
             style={{
-              cursor: "pointer",
-              overflow: "hidden",
-              borderRadius: "30px",
-              background: darkMode
-                ? "rgba(255,255,255,0.08)"
-                : "rgba(255,255,255,0.45)",
-              backdropFilter: "blur(18px)",
-              WebkitBackdropFilter: "blur(18px)",
-              border: darkMode
-                ? "1px solid rgba(255,255,255,0.15)"
-                : "1px solid rgba(255,255,255,0.6)",
-              boxShadow: darkMode
-                ? "0 8px 32px rgba(0,0,0,0.35)"
-                : "0 8px 32px rgba(31,38,135,0.15)",
-              transition: "all 0.3s ease",
+              position: "absolute",
+              inset: 0,
+              backgroundImage: `url(${dest.hero})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              opacity: idx === currentIndex ? 1 : 0,
+              transition: "opacity 0.8s ease-in-out",
+              transform: idx === currentIndex ? "scale(1.05)" : "scale(1.0)",
+              filter: "brightness(0.65)",
             }}
-          >
-            <img
-              src={place.image}
-              alt={place.name}
-              style={{
-                width: "100%",
-                height: "320px",
-                objectFit: "cover",
-              }}
-            />
-
-            <div style={{ padding: "20px" }}>
-              <h3
-                style={{
-                  color: darkMode ? "#ffffff" : "#111827",
-                  fontSize: "24px",
-                  margin: 0,
-                }}
-              >
-                {place.name}
-              </h3>
-            </div>
-          </div>
+          />
         ))}
+        {/* Soft color overlay to boost glass effect */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(15, 23, 42, 0.4))",
+          }}
+        />
       </div>
 
-      {/* Footer */}
-      <footer
+      {/* Header */}
+      <Header />
+
+      {/* Carousel Core Section */}
+      <div
         style={{
-          textAlign: "center",
-          padding: "25px",
-          color: darkMode ? "#cbd5e1" : "#374151",
+          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "40px 60px",
+          position: "relative",
+          zIndex: 5,
         }}
       >
-        © 2026 Roamly • AI Powered Travel Planning Platform ✈
-      </footer>
+        {/* Text Details Card (Glassmorphic) */}
+        <div
+          className="glass-panel"
+          onClick={handleStartPlanning}
+          style={{
+            maxWidth: "600px",
+            padding: "45px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "20px",
+            cursor: "pointer",
+            transition: "transform 0.3s ease, border-color 0.3s ease",
+            alignItems: "flex-start",
+            textAlign: "left",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = "translateY(-4px)";
+            e.currentTarget.style.borderColor = "var(--accent-color)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = "translateY(0)";
+            e.currentTarget.style.borderColor = "var(--border-color)";
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              background: "var(--accent-bg-glow)",
+              padding: "6px 12px",
+              borderRadius: "20px",
+              border: "1px solid var(--accent-color)",
+              color: "white",
+              fontSize: "14px",
+              fontWeight: "600",
+            }}
+          >
+            <MapPin size={16} />
+            Explore Destination
+          </div>
+
+          <h2
+            style={{
+              fontSize: "56px",
+              color: "#ffffff",
+              fontWeight: "900",
+              lineHeight: "1.1",
+              margin: 0,
+              textShadow: "0 4px 12px rgba(0,0,0,0.15)",
+            }}
+          >
+            {currentDestination.name}
+          </h2>
+
+          <p
+            style={{
+              fontSize: "18px",
+              color: "rgba(255, 255, 255, 0.85)",
+              lineHeight: "1.6",
+              margin: 0,
+            }}
+          >
+            {currentDestination.description}
+          </p>
+
+          <div
+            className="glass-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleStartPlanning();
+            }}
+            style={{
+              marginTop: "10px",
+              background: "var(--accent-gradient)",
+              alignSelf: "flex-start",
+            }}
+          >
+            Start Planning Trip
+            <ArrowRight size={18} />
+          </div>
+        </div>
+
+        {/* Thumbnail Preview Deck on the right (Desktop only) */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "15px",
+            alignItems: "flex-end",
+            maxHeight: "450px",
+            overflowY: "auto",
+            paddingRight: "10px",
+            scrollbarWidth: "none",
+          }}
+        >
+          {destinations.map((dest, idx) => {
+            // Show current, next 2 and previous 1 for a rotating ring look
+            const isNear = Math.abs(idx - currentIndex) <= 2 || idx === destinations.length - 1 && currentIndex <= 1 || idx === 0 && currentIndex >= destinations.length - 2;
+            if (!isNear) return null;
+
+            return (
+              <div
+                key={dest.name + "-thumb"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!isAuthenticated) {
+                    navigate("/login");
+                  } else {
+                    setCurrentIndex(idx);
+                  }
+                }}
+                style={{
+                  width: "180px",
+                  height: "80px",
+                  borderRadius: "12px",
+                  backgroundImage: `url(${dest.hero})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  border: idx === currentIndex ? "3px solid var(--accent-color)" : "1.5px solid rgba(255,255,255,0.4)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "flex-end",
+                  padding: "10px",
+                  transition: "all 0.3s ease",
+                  transform: idx === currentIndex ? "scale(1.05)" : "scale(1.0)",
+                  opacity: idx === currentIndex ? 1 : 0.7,
+                  position: "relative",
+                  boxShadow: "0 8px 16px rgba(0,0,0,0.3)",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "scale(1.08)";
+                  e.currentTarget.style.opacity = "1";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = idx === currentIndex ? "scale(1.05)" : "scale(1.0)";
+                  e.currentTarget.style.opacity = idx === currentIndex ? "1" : "0.7";
+                }}
+              >
+                {/* Dark shade inside thumb */}
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "rgba(0, 0, 0, 0.4)",
+                    borderRadius: "9px",
+                    zIndex: 1,
+                  }}
+                />
+                <span
+                  style={{
+                    color: "white",
+                    fontWeight: "700",
+                    fontSize: "12px",
+                    zIndex: 2,
+                    textShadow: "0 1px 3px rgba(0,0,0,0.8)",
+                  }}
+                >
+                  {dest.name.split(",")[0]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Navigation Controls */}
+      <div
+        style={{
+          position: "absolute",
+          left: "60px",
+          bottom: "40px",
+          display: "flex",
+          gap: "16px",
+          zIndex: 10,
+        }}
+      >
+        <button
+          onClick={handlePrev}
+          style={{
+            background: "rgba(255, 255, 255, 0.15)",
+            backdropFilter: "blur(12px)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            borderRadius: "50%",
+            width: "50px",
+            height: "50px",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            cursor: "pointer",
+            color: "white",
+            transition: "all 0.2s ease",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = "var(--accent-color)";
+            e.currentTarget.style.transform = "scale(1.1)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "rgba(255, 255, 255, 0.15)";
+            e.currentTarget.style.transform = "scale(1)";
+          }}
+        >
+          <ChevronLeft size={24} />
+        </button>
+
+        <button
+          onClick={handleNext}
+          style={{
+            background: "rgba(255, 255, 255, 0.15)",
+            backdropFilter: "blur(12px)",
+            border: "1px solid rgba(255, 255, 255, 0.3)",
+            borderRadius: "50%",
+            width: "50px",
+            height: "50px",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            cursor: "pointer",
+            color: "white",
+            transition: "all 0.2s ease",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = "var(--accent-color)";
+            e.currentTarget.style.transform = "scale(1.1)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "rgba(255, 255, 255, 0.15)";
+            e.currentTarget.style.transform = "scale(1)";
+          }}
+        >
+          <ChevronRight size={24} />
+        </button>
+
+        {/* Carousel Slide Indicators */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginLeft: "20px" }}>
+          {destinations.map((_, idx) => (
+            <div
+              key={idx}
+              onClick={() => setCurrentIndex(idx)}
+              style={{
+                width: idx === currentIndex ? "32px" : "8px",
+                height: "8px",
+                borderRadius: "4px",
+                background: idx === currentIndex ? "var(--accent-color)" : "rgba(255, 255, 255, 0.4)",
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
